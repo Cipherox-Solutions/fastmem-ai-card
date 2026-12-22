@@ -1,0 +1,84 @@
+# fastmem-ai-card spec
+
+- Goal
+  - One PCIe card in a home PC runs a 1–3T-parameter mixture-of-experts (MoE) model
+  - Stretch target: ~5T parameters on two cards (~2.5 TB at 4-bit)
+  - One user, about 20 tokens/s, long context (up to 128K tokens)
+  - Target weight format: 4-bit (experts INT4; the small always-read part 8-bit), hardware also reads 8-bit (D-0013, accepted)
+  - Card power ~90 W at 16 pods (estimate); 2 cards in a consumer PC, 4 in a workstation
+  - Cost at 1k units ~$21.7k for 16 pods, DRAM ~70% of it (2026 prices, estimate; .docs/research/pricing-2026-12.md)
+- Core insight
+  - Generating one token for one user is memory-bandwidth bound
+  - tokens/s ≈ memory bandwidth ÷ bytes of active weights read per token
+  - Compute is ~2 × active parameters per token: a few TOPS, small, for the weights
+  - Bytes per token, Kimi K2 class (D-0013): experts INT4 as shipped (~4.5 bits with scales), other weights 8-bit → ~22 GB per token, ~25 tok/s at 550 GB/s (D-0013, accepted); as shipped (BF16 non-experts) ~33 GB, ~17 tok/s
+  - Attention at long context is not small: MLA does ~60 MACs per byte of KV cache, so past ~40K context the MAC array limits decode (.docs/research/compute-at-long-context.md)
+- Card
+  - PCIe 5 x16 to host; host sends token ids, gets tokens back (bytes); no feature depends on Gen5 (D-0014, proposed)
+  - Controller + compute chips on point-to-point SerDes links, own light protocol, 1–4 lanes per pair; ~20 µs budget per exchange, sequenced in hardware (D-0014)
+  - Pod (D-0007): one compute engine + SRAM A/B + one 32-bit LPDDR5X bus with 48 GB (~34 GB/s)
+  - Chip = 4–8 pods; baseline card 16 pods (4 chips × 4) = 768 GB, ~550 GB/s; up to ~32 pods per card, then a second card (D-0008)
+  - Aim: one DRAM package per bus, 32 buses × 24 GB (~1.1 TB/s, ~40 tok/s) if the board routes it (D-0009, proposed)
+  - Flash-cached variant (part of the experts in DRAM): too slow without next-layer expert prediction; full model stays in DRAM (D-0001; .docs/research/expert-offload.md)
+  - 32–48 GB per bus is the sweet spot for a 1T MoE at 20 tok/s; pod count does not follow expert count (D-0008)
+  - Each chip owns its local DRAM (no shared memory, no multiplexers)
+  - Card family, each holding its model fully in DRAM (D-0017, accepted; .docs/research/card-variants.md)
+    - S 256 GB / M 512 GB / L 768 GB (baseline): one 16-pod board, only the DRAM package size changes
+    - XL 1.5 TB: 24 pods × 64 GB, ~816 GB/s, up to ~2T models at ~19 tok/s
+    - Every card keeps ≥16 pods: speed follows active parameters (~22–50B), not model size
+    - Larger models: several XL cards, experts sliced across all; cards sync on data at two points per layer, no shared clock
+  - No NAND on the baseline card: the model loads from the host SSD at start-up; a small SPI flash holds firmware
+  - NAND tier is an optional variant for models larger than DRAM, built only if the measured expert hit rate clears the cutoff for the controller count (e.g. 88% for 2 controllers, 76% for 4, at 20 tok/s with prefetch) (D-0016, proposed; tools/perf/flash_tier.py)
+  - Power: 75 W from the x16 slot is below the ~90 W estimate, so the card needs an auxiliary 12 V connector (8-pin, +150 W)
+  - Board overview diagrams (system, power, sequence, clock, reset, management bus) are generated from `tools/board/card/` (D-0011); roles, not parts, until phase 7
+- Memory tiers
+  - Tier 0: SRAM inside each chip, 100–500 MB, double-buffered A/B
+  - Tier 1: DRAM (LPDDR5X / GDDR7), 256 GB – 1.5 TB, 0.3–1 TB/s total
+  - Tier 2 (optional, D-0016): NAND flash, 1–4 TB, ~14 GB/s per controller, 2–8 controllers in parallel
+  - Host SSD: install only (≤14 GB/s, about 1 tok/s if streamed)
+- Worked example (explainer "One token, step by step", simplified: all weights 4-bit): 1T-parameter MoE ≈ 500 GB on 4 chips × 192 GB DRAM; ~16 GB read per token; ~62 MB per layer per chip; SRAM A/B 64 MB each
+- Data placement
+  - The full model lives on the card (D-0001)
+  - Every expert is sliced across all pods; each pod multiplies the same ~14 KB vector by its slice, two sums per layer (after attention, after experts) join the parts, ~1% of the time
+  - Activations (KB) move between chips; weights never move (D-0002)
+  - KV cache in DRAM, split across chips by sequence position (the MLA latent is shared by all heads); partial attention results merge with a log-sum-exp step
+  - KV cache kept between turns (prefix cache), saved to NAND for later sessions (D-0012, proposed)
+- Compute chip
+  - MAC array ~64×64 PEs at ~1 GHz ≈ 4 TMAC/s per chip, sized for attention at 128K context (D-0012, proposed; 32×32 gives ~7 tok/s at 128K)
+  - Prompt processing (prefill), estimates: 10K-token prompt ~23 s on the card; optional host-GPU prefill streams weights over PCIe (~12 s)
+  - Dequantizer: INT4 group 32/64/128 with 16-bit scale, FP4 E2M1 (MXFP4, NVFP4), FP8, BF16 (D-0013); BF16 vector unit
+  - KV cache in FP8 (35 KB per token, ~4.5 GB at 128K)
+  - Speculative decoding: optional; verify 2–4 tokens per pass reading each expert once; ~1.3× at best (estimate; .docs/research/speculative-decoding-moe.md)
+  - DMA engines with gather by token index (sparse attention), sequencer running a per-layer program from the host (hybrid models), expert router for up to 4 tokens per pass, chip-to-chip links
+  - Vector unit is a small programmable SIMD core with fast paths for norms, softmax, activations, RoPE, top-k (D-0015, proposed)
+  - Dequantizer also reads ternary weights (−1/0/+1); memory controller is a swappable block (LPDDR6, stacked DRAM later) (D-0015; .docs/research/future-model-readiness.md)
+  - DRAM holds a growing KV region and fixed-size state regions for hybrid layers
+- Host software (D-0014, proposed)
+  - Runtime library (load_model, prefill, decode, KV save/restore) + simulator behind the same API
+  - Then a vLLM platform plugin, then a ggml (llama.cpp) backend; Linux accel driver first, Windows later
+  - Model load ~40–85 s from the host SSD (estimate)
+  - Detail: .docs/research/host-software-and-links.md
+- Market: closest home rival is a 512 GB Mac Studio (~1.2 TB/s, ~$22k); our edge is $/GB and 1T+ capacity (.docs/research/prior-art.md)
+- Path to hardware
+  - Analytical model → routing traces → simulation → RTL → FPGA → board → ASIC
+  - Existing FPGA board before any custom silicon (D-0003)
+  - FPGA platform: AWS EC2 F2 (AMD VU47P, 16 GiB HBM) first; VP1902 board for logic-heavy and board-level work (D-0006, proposed)
+    - AWS has no F3; no major cloud rents the VP1902
+    - Detail: `.docs/research/fpga-platforms.md`
+  - Test models, as a ladder (D-0005)
+    - SmolLM2-135M: bring-up, dense, fits on-chip
+    - DeepSeek-V2-Lite (15.7B / 2.4B active, MoE + MLA): fits one F2 FPGA's HBM
+    - Llama 4 Maverick class and 1–5T targets: simulator only
+  - Roadmap with gates: `.docs/research/llm-card-roadmap.md`
+- Board description language (side track)
+  - Build on atopile, add architecture diagrams, power/boot/clock patterns, budgets (D-0004)
+  - Concept: `.docs/research/hardware-description-language-concept.md`
+- Open questions
+  - Expert cache hit rate on real routing traces, with prefetch (decides whether the NAND tier is built; cutoffs in D-0016)
+  - DRAM cost at 1–1.5 TB
+  - KV cache bandwidth at long context (compute side sized in D-0012)
+  - MAC energy and area in the target process; real MAC utilisation for attention
+  - Quality of 8-bit attention/shared weights and FP8 KV on Kimi (phase 2)
+  - Card-to-GPU peer-to-peer on consumer PCs
+- To do
+  - Cross-check D-0015 (future model readiness): source each trend, size the vector core; then update index.html to match

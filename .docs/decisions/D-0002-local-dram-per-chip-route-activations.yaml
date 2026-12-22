@@ -1,0 +1,28 @@
+id: D-0002
+title: Each compute chip owns its local DRAM; activations move between chips, weights never do
+status: accepted
+created: '2026-12-14'
+updated: '2026-12-14'
+decided_by: hassan + claude
+tags: [memory, interconnect]
+problem: Several compute chips must read the model's weights. The memory could be shared through a switch or each chip could own its memory.
+options:
+- id: a
+  summary: Shared memory pool behind multiplexers or a crossbar
+  pros: [any chip reads any weight]
+  cons:
+  - multiplexers on high-speed memory lines hurt signal integrity
+  - adds no bandwidth; total bandwidth is still the sum of the channels
+  - more latency and board complexity
+- id: b
+  summary: Local DRAM per chip, every expert striped across all chips (expert parallelism)
+  pros:
+  - every channel works on every token
+  - only activation vectors (kilobytes) cross between chips
+  - simple, short memory traces
+  cons: [placement is fixed when the model is loaded]
+chosen: b
+why: Moving kilobytes of activations is far cheaper than moving gigabytes of weights, and local memory keeps signals clean and bandwidth additive.
+reversible: true
+caveats:
+- If pooled memory is ever needed, CXL is the standard route, not custom multiplexers.

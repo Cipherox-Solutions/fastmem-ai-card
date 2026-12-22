@@ -1,0 +1,49 @@
+id: D-0005
+title: Test models for the FPGA prototype
+status: accepted
+created: 2026-12-15
+decided_by: hassan + claude
+problem: >
+  The card targets multi-trillion-parameter MoE models (up to ~5T parameters on two cards).
+  An FPGA prototype has far less memory (16 GiB HBM + 64 GiB DDR4 on AWS F2; ~107 MB on-chip on a VP1902).
+  We need test models small enough to fit, yet built the same way as the target models, so that
+  what we prove on the FPGA carries over to the real card.
+options:
+  - summary: One tiny dense model under 300M parameters (e.g. SmolLM2-135M)
+    pros:
+      - Fits entirely in FPGA on-chip memory; fastest bring-up
+      - Llama-style architecture; easy reference implementation
+    cons:
+      - No experts, no router, no MLA attention: the parts that make our card hard are untested
+  - summary: A ladder of three models, each adding one hard part
+    pros:
+      - Bring-up on a tiny dense model, then MoE + MLA on a small model of the same family as the targets
+      - Each step has a clear pass/fail against a software reference
+    cons:
+      - Three model ports instead of one
+  - summary: A mid-size MoE (Llama 4 Maverick class, 400B total / 17B active, ~800 GB at BF16)
+    pros:
+      - Close to target scale
+    cons:
+      - ~200 GB even at 4-bit; does not fit any single FPGA board's memory
+      - Llama 4 uses GQA attention, not the MLA attention of DeepSeek/Kimi targets
+chosen: >
+  The ladder.
+  Step 1, bring-up: SmolLM2-135M (dense, Llama-style, ~70 MB at 4-bit; fits on-chip on a VP1902).
+  Step 2, the real test: DeepSeek-V2-Lite (15.7B total, 2.4B active, MLA attention, 64 routed + 2 shared experts,
+  6 active; ~8 GB at 4-bit; fits the 16 GiB HBM of one AWS F2 FPGA).
+  Step 3, scale check in the simulator only (roadmap phase 3): Llama 4 Maverick class and the
+  DeepSeek V4 / Kimi K3 class targets, using their real routing traces.
+why: >
+  A sub-300M dense model proves the datapath but skips experts, the router and MLA, which are exactly what the card
+  must handle at 5T scale. DeepSeek-V2-Lite is the smallest open model with the same building blocks as the
+  DeepSeek V3/V4 and Kimi targets (MoE with shared experts + MLA), and it fits one F2 FPGA's HBM.
+  At 4-bit it reads ~1.2 GB per token, so F2's 460 GiB/s gives a measurable speed to compare with the simulator
+  (upper bound ~380 tok/s; real numbers will be lower).
+  Very large models stay in simulation, where memory size is free.
+reversible: yes; swapping a test model costs one model port.
+caveats:
+  - Model figures are from the models' Hugging Face cards as remembered; re-check before porting.
+  - "~500 GB Llama-like model" in the request most likely means Llama 3.1 405B (dense, ~810 GB at BF16) or
+    Llama 4 Maverick (MoE, ~800 GB at BF16); neither fits an FPGA board, so both belong to step 3.
+  - A newer small MLA + MoE model may replace DeepSeek-V2-Lite; same criteria apply.

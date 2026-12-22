@@ -1,0 +1,22 @@
+id: D-0004
+title: The board/system description language builds on atopile
+status: accepted
+created: '2026-12-14'
+updated: '2026-12-14'
+decided_by: hassan + claude
+tags: [tooling, board]
+problem: We want boards and systems (power trees, boot order, clocks, budgets) described as code and validated, like gatescript does for FPGA logic.
+options:
+- id: a
+  summary: Write a new language from scratch
+  pros: [full control]
+  cons: [re-builds parts libraries, units, solver and KiCad output]
+- id: b
+  summary: Add a layer on top of atopile (MIT licence) that compiles down to .ato
+  pros: [atopile already has components, units with tolerances, assertions, a solver, KiCad/BOM output]
+  cons: [tied to atopile's evolution]
+chosen: b
+why: atopile covers the electrical layer; our layer adds only what it lacks (architecture diagrams, boot sequencing, clock patterns, budgets).
+reversible: true
+caveats:
+- No paid atopile tier was found; the hosted editor needs a sign-in.

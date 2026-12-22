@@ -1,0 +1,30 @@
+id: D-0008
+title: 16-pod baseline at 48 GB per bus, up to ~32 pods per card, experts sliced across all pods
+status: proposed
+created: 2026-12-15
+decided_by: hassan + claude
+problem: >
+  How many pods a card has, how much DRAM each pod holds, and how experts map to pods. One idea was one expert per
+  pod with small DRAM (1–2 GB) on each, so a 384-expert model would get 384 pods.
+options:
+  - summary: One expert per pod, small DRAM
+    pros: [no two active experts collide on one bus, simple routing]
+    cons: [Kimi K2 class needs 385 pods and 770 packages, ~12 cards; each bus is busy ~2% of the time]
+  - summary: Whole experts grouped on 16 pods
+    pros: [no partial sums]
+    cons: [busy pods collide; the busiest pod sets the pace, ~1.4 ms per layer vs 0.36 ms sliced]
+  - summary: Each expert sliced across all pods, 48 GB per bus (D-0002)
+    pros: [every bus works on every token; 16 pods hit 20 tok/s for a 1T model; one card]
+    cons: [needs a ~14 KB vector exchange per layer between pods (under 1% of time)]
+chosen: >
+  Slice every expert across all pods. Baseline card 16 pods (4 chips × 4 pods) × 48 GB = 768 GB, ~550 GB/s.
+  Pod count is a parameter; up to ~32 pods per card, then a second card. 32–48 GB per bus is the sweet spot.
+why: >
+  Bus count sets speed and is independent of capacity per bus. For a 1T MoE at 20 tok/s, capacity and speed both
+  need ~16 buses at 32–48 GB each. Smaller DRAM per bus only adds buses and cards without needed speed.
+  The expert count does not set the pod count.
+reversible: yes; until board layout, pod count and package size are free parameters.
+caveats:
+  - Large stacked packages (2–4 ranks) may force a lower speed grade; check datasheets before choosing 48–64 GB.
+  - Dense models would favour smaller GB per bus.
+  - Details in .docs/research/pods-power-cost.md. Refines D-0002, does not replace it.

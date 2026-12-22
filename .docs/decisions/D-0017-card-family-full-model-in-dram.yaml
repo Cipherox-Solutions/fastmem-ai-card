@@ -1,0 +1,33 @@
+id: D-0017
+title: Four card sizes on two boards, each holding its model fully in DRAM; models above ~2T use several cards
+status: accepted
+created: 2026-12-21
+decided_by: hassan + claude
+problem: >
+  One card size (768 GB) fits Kimi K2 class models. Popular 235–671B models do not need that much DRAM, and DRAM is
+  ~70% of the card's cost. Models of 2T and more do not fit. A flash tier could stretch one card (D-0016), but if the
+  router spreads picks evenly, the missing experts are needed on almost every token and the speed falls to the flash speed.
+options:
+  - summary: One card size; larger models use the flash tier
+    pros: [one board design]
+    cons: [speed depends on an unmeasured hit rate; evenly spread routing makes misses happen on every token]
+  - summary: One card size; other models use one or several cards
+    pros: [one board design, full speed]
+    cons: [a 355B model pays for 768 GB; a 2T model needs two cards]
+  - summary: Four sizes - S 256 GB, M 512 GB, L 768 GB on one 16-pod board with different DRAM packages, XL 1.5 TB on a 24-pod board; several XL cards beyond ~2.5T
+    pros: [each model class fits one card at ~16–36 tok/s, two board designs, one chip, small models get a card at about half the price]
+    cons: [two boards to design; XL needs 32 GB packages, which may run at a lower speed grade]
+chosen: >
+  Option 3. Every card holds its model fully in DRAM. Every card keeps at least 16 pods, because speed follows active
+  parameters (~22–50B for open MoE models), not total size. Models larger than XL run on several XL cards with experts
+  sliced across all of them; the cards sync on data, not on a shared clock.
+why: >
+  Full-in-DRAM gives a guaranteed speed. Changing only the DRAM package size keeps one board for S, M and L.
+  tools/perf/card_variants.py shows each model class at ~16–36 tok/s on its card.
+reversible: yes
+caveats:
+  - All numbers are estimates. Model sizes are recalled from model cards, not verified. 2T and 4T models are hypothetical, with an assumed ~3.2% active share.
+  - XL's fallback is 32 pods × 48 GB, the theoretical board limit (D-0009).
+  - Card-to-card exchange - bridge cable first, PCIe peer-to-peer or host memory as fallback; peer-to-peer on consumer PCs is an open question.
+  - The flash tier (D-0016) stays as an option only if measured routing turns out highly skewed.
+  - Detail - .docs/research/card-variants.md

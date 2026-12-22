@@ -1,0 +1,24 @@
+id: D-0001
+title: The full model lives on the card, never streamed from the host
+status: accepted
+created: '2026-12-14'
+updated: '2026-12-14'
+decided_by: hassan + claude
+tags: [memory, architecture]
+problem: A 1-3T-parameter model is 0.5-1.5 TB at 4 bits. It could sit on the card or be streamed from the PC's SSD per token.
+options:
+- id: a
+  summary: Stream active experts from the host SSD over PCIe
+  pros: [card needs little memory, cheap card]
+  cons:
+  - PCIe 5 x16 is ~64 GB/s and a Gen5 NVMe ~14 GB/s
+  - ~25-50 GB of active weights per token gives about 1 token/s or less
+- id: b
+  summary: Hold the whole model on the card (DRAM, or DRAM cache + on-card NAND flash)
+  pros: [hundreds of GB/s to TB/s on many local channels, ~20 tok/s possible]
+  cons: [card memory cost, board complexity]
+chosen: b
+why: Token speed is memory bandwidth divided by bytes per token. Only on-card memory with many channels reaches the bandwidth needed for ~20 tok/s.
+reversible: false
+caveats:
+- Whether DRAM must hold everything or can cache hot experts over flash depends on the measured expert hit rate (roadmap phase 1).

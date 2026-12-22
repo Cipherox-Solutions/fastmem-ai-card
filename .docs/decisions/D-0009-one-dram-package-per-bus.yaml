@@ -1,0 +1,24 @@
+id: D-0009
+title: Aim for one DRAM package per bus (32 buses × 24 GB); 16 buses × 48 GB is the minimum
+status: proposed
+created: 2026-12-15
+decided_by: hassan + claude
+problem: >
+  The 16-pod baseline puts two 24 GB packages on each pod's bus. Two packages on one bus add capacity but not speed.
+  Should each package get its own bus?
+options:
+  - summary: 16 buses, two packages each (48 GB per bus)
+    pros: [meets 20 tok/s for a 1T model, half the fast wires, smaller board]
+    cons: [no speed headroom]
+  - summary: 32 buses, one package each (24 GB per bus)
+    pros: [same DRAM and DRAM cost, ~1.1 TB/s, ~40 tok/s for a 1T model]
+    cons: [~1,900 fast wires (2× an RTX 5090's memory bus), harder board, ~+50 W, 4 more small chips (~$120)]
+chosen: Design for 32 buses with one package each if board routing allows; fall back to 16 buses × 48 GB.
+why: >
+  DRAM is ~70% of the card cost and does not change. Extra buses cost little silicon and power and double speed.
+  The real risk is board routing, which the board study must confirm.
+reversible: yes, until board layout.
+caveats:
+  - LPDDR5X packages often hold 2–4 channels, so one package may feed two buses; bus count, not package count, sets speed.
+  - Extra buses are nearly free only while they fit on one card; once they force a second card (as 2 GB per bus does), DRAM per bus is too small (D-0008).
+  - Refines D-0008; the 16-bus minimum and slicing stay.

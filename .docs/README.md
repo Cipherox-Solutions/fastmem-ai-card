@@ -1,0 +1,43 @@
+# fastmem-ai-card docs
+
+- [SPEC.md](SPEC.md): the whole project as nested bullets.
+- [history.yaml](history.yaml): every change, who asked, what was decided.
+- [decisions/](decisions/): one YAML file per decision.
+  - [D-0001](decisions/D-0001-full-model-lives-on-the-card.yaml): the full model lives on the card.
+  - [D-0002](decisions/D-0002-local-dram-per-chip-route-activations.yaml): local DRAM per chip, route activations.
+  - [D-0003](decisions/D-0003-fpga-prototype-before-asic.yaml): FPGA prototype before any ASIC.
+  - [D-0004](decisions/D-0004-board-language-builds-on-atopile.yaml): board language builds on atopile.
+  - [D-0005](decisions/D-0005-fpga-test-models.yaml): test models for the FPGA prototype.
+  - [D-0006](decisions/D-0006-fpga-platform-aws-f2-first.yaml): AWS F2 first, VP1902 board for logic-heavy work (proposed).
+  - [D-0007](decisions/D-0007-name-pod.yaml): the compute engine + its DRAM bus is a "pod".
+  - [D-0008](decisions/D-0008-pod-count-and-expert-mapping.yaml): 16-pod baseline, 48 GB per bus, experts sliced (proposed).
+  - [D-0009](decisions/D-0009-one-dram-package-per-bus.yaml): aim for one DRAM package per bus, 32 × 24 GB (proposed).
+  - [D-0010](decisions/D-0010-measure-routing-with-vllm.yaml): log expert routing with vLLM on rented GPUs.
+  - [D-0011](decisions/D-0011-board-diagrams-from-one-card-model.yaml): generate board overview diagrams from one card description.
+  - [D-0012](decisions/D-0012-size-compute-for-long-context.yaml): 64×64 MAC array and a prefix cache for long context (proposed).
+  - [D-0013](decisions/D-0013-number-formats-and-bytes-per-token.yaml): experts INT4 as shipped, other weights 8-bit, FP8 KV; dequantizer formats (accepted).
+  - [D-0014](decisions/D-0014-host-link-and-software-path.yaml): PCIe 5 x16, point-to-point chip links, runtime library first (proposed).
+  - [D-0015](decisions/D-0015-programmable-chip-for-future-models.yaml): programmable vector core and control paths for future model types (proposed).
+  - [D-0016](decisions/D-0016-flash-tier-gated-by-hit-rate.yaml): on-card NAND tier is optional, built only if the measured expert hit rate clears a cutoff (proposed).
+  - [D-0017](decisions/D-0017-card-family-full-model-in-dram.yaml): four card sizes (256 GB to 1.5 TB), each holding its model fully in DRAM; several cards beyond ~2T (accepted).
+- [research/](research/): long-form notes and diagrams.
+  - [llm-card-architecture.md](research/llm-card-architecture.md): card, chip, KV cache, memory tiers, budgets.
+  - [llm-card-roadmap.md](research/llm-card-roadmap.md): phases 0–8 with go/no-go gates.
+  - [hardware-description-language-concept.md](research/hardware-description-language-concept.md): board-level language idea.
+  - [fpga-platforms.md](research/fpga-platforms.md): VP1902 vs AWS F2 (VU47P), AWS F3 check.
+  - [pods-power-cost.md](research/pods-power-cost.md): pods, sweet spot, limits per card, power and cost model.
+  - [measure-expert-routing.md](research/measure-expert-routing.md): how phase 1 measures expert reuse and prediction.
+  - [compute-at-long-context.md](research/compute-at-long-context.md): prefill time and attention compute at long context (D-0012).
+  - [quantization.md](research/quantization.md): bits per weight, quality, dequantizer formats (D-0013).
+  - [speculative-decoding-moe.md](research/speculative-decoding-moe.md): speculative decoding and MTP on a MoE at batch 1.
+  - [host-software-and-links.md](research/host-software-and-links.md): runtime, drivers, frameworks, PCIe and chip links (D-0014).
+  - [future-model-readiness.md](research/future-model-readiness.md): chip changes so new model types run without a redesign (D-0015).
+  - [card-variants.md](research/card-variants.md): card sizes per model class, and how several cards sync (D-0017).
+  - [prior-art.md](research/prior-art.md): similar products and what to copy or avoid.
+  - [rent-gpu.md](research/rent-gpu.md): renting a GPU server for the routing runs, with prices.
+  - [board/](research/board/README.md): board overview diagrams (system, power, clock, reset, management bus, sequences).
+  - [expert-offload.md](research/expert-offload.md): part of the experts in DRAM, the rest from flash.
+  - [pricing-2026-12.md](research/pricing-2026-12.md): component prices with sources.
+  - [atopile-example.ato](research/atopile-example.ato): power-tree sketch in atopile (not compiled).
+- [whiteboard/](whiteboard/): one file per workflow.
+  - [research-loop.md](whiteboard/research-loop.md): how a question becomes a decision.

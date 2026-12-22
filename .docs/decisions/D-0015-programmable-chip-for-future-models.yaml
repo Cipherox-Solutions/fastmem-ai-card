@@ -1,0 +1,30 @@
+id: D-0015
+title: Make the chip's control and vector paths programmable for future model types
+status: proposed
+created: 2026-12-16
+decided_by: hassan
+problem: >
+  The chip design fixes the vector unit's operations, runs one layer shape, plans memory only for a
+  growing KV cache and reads contiguous weight slices. Hybrid models, sparse attention, ternary weights
+  and multi-token steps would each need a redesign. Detail: .docs/research/future-model-readiness.md.
+options:
+  - summary: Programmable vector core, per-layer sequencer program from the host, gather-capable DMA, ternary in the dequantizer, multi-token router, swappable memory controller
+    pros:
+      - New models become a software and firmware update, not a new chip
+      - Small area; all of it can be built and tested on the FPGA first
+    cons:
+      - More verification work; firmware for the vector core to write and maintain
+      - A programmable vector core is slower than fixed paths unless the common operations keep fast paths
+  - summary: Fixed-function chip for today's MoE + MLA models
+    pros:
+      - Simplest logic, smallest verification effort
+    cons:
+      - A model with new layer types cannot run; the chip goes stale within one model generation
+chosen: Programmable vector core, per-layer sequencer program from the host, gather-capable DMA, ternary in the dequantizer, multi-token router, swappable memory controller
+why: >
+  The card's lifetime is several model generations, and the memory and compute it already has are
+  general. Only the control paths tie it to one model family, and those are cheap to make flexible.
+reversible: yes until RTL freeze; each item can be dropped separately
+caveats:
+  - Trend list is not yet sourced
+  - Vector core size and speed not estimated

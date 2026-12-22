@@ -1,0 +1,39 @@
+id: D-0014
+title: PCIe 5 x16 host link, point-to-point chip links, runtime library first
+status: proposed
+created: 2026-12-16
+decided_by: hassan
+problem: >
+  We had not fixed how the card connects to the host, how chips connect to each other, or which
+  software reaches users first. Detail and sources: .docs/research/host-software-and-links.md.
+options:
+  - summary: PCIe 5 x16 endpoint; own light protocol on point-to-point SerDes between chips (1-4 lanes per pair); runtime library + simulator, then a vLLM plugin, then a ggml backend
+    pros:
+      - Decode moves only token ids over PCIe; Gen5 matters only for optional host-GPU prefill (~11 s per 594 GB pass vs ~22 s on Gen4)
+      - Chip links need ~0.1 GB/s per chip; few slow lanes keep idle power low
+      - Runtime API (load_model, prefill, decode, KV save/restore) lets software start before silicon
+      - vLLM's platform plugin has a clear template (Tenstorrent); ~2-4 weeks (estimate)
+    cons:
+      - Own chip-link protocol to write and verify
+      - ggml executes op by op; our card runs a fixed whole-model program, so that backend is maintenance work
+  - summary: PCIe switch between chips
+    pros:
+      - Off-the-shelf; ~115 ns per hop (Broadcom brief)
+    cons:
+      - Switch cost and power (unverified); more parts on the board
+  - summary: CXL between chips or to host
+    pros:
+      - Coherent memory semantics
+    cons:
+      - We never share memory (D-0002); protocol cost for nothing
+chosen: PCIe 5 x16 endpoint; own light protocol on point-to-point SerDes between chips (1-4 lanes per pair); runtime library + simulator, then a vLLM plugin, then a ggml backend
+why: >
+  Bandwidth on both links is tiny next to DRAM, so the choice is about latency, power and effort.
+  The latency budget is ~20 us per chip exchange (122 exchanges per token, 5% of 50 ms); wire
+  latency is ns, so hardware state machines, not host software, must sequence the exchanges.
+  Linux driver in the accel subsystem (qaic is the template); Windows (KMDF) later.
+reversible: yes before tape-out; the PCIe switch stays the fallback for chip links
+caveats:
+  - Card-to-GPU peer-to-peer may not work on consumer platforms; a bounce through host RAM halves host-GPU prefill speed
+  - Model load is SSD-bound: ~40-85 s for ~590 GB (estimate)
+  - No feature may depend on Gen5

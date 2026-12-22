@@ -1,0 +1,34 @@
+# Reset tree. Signal names describe roles. A dashed arrow is a status input or kick; a round tail is a heartbeat back.
+title: Reset block diagram (roles not parts, timings TBD)
+row: [ctrl, chip*]
+use:
+  clkgen: see clock diagram
+  edge: PERST# (slot fundamental reset)
+  bmc: reset owner, on 3.3 Vaux
+  ctrl: PCIe reset and core reset inputs
+  chip*: own reset input each
+  mem*: RESET_n from its chip
+  nand: reset by command
+  bootflash: hardware reset input
+blocks:
+  - {id: stbysup, label: Standby supervisor, kind: reset, note: "watches 3.3 Vaux"}
+  - {id: pg, label: Regulator power-good, kind: power, note: "one output per rail"}
+  - {id: pgand, label: Card power-good AND, kind: reset, note: "all main rails in range"}
+  - {id: pciegate, label: PCIe reset gate, kind: reset, note: "PERST# AND power-good, in hardware"}
+  - {id: wdog, label: External watchdog, kind: reset, note: "resets a hung MCU"}
+links:
+  - [stbysup, bmc, "MCU reset"]
+  - [wdog, bmc, "watchdog reset"]
+  - [bmc, wdog, "kick", return]
+  - [pg, pgand, "PG per rail"]
+  - [pgand, bmc, "card power good", control]
+  - [pgand, pciegate, "power good"]
+  - [edge, pciegate, "PERST#"]
+  - [edge, bmc, "PERST# (sense)", control]
+  - [pciegate, ctrl, "PCIe reset"]
+  - [bmc, ctrl, "core reset (dot: heartbeat)", two_way]
+  - [bmc, chip*, "chip reset (dot: heartbeat)", two_way]
+  - [bmc, bootflash, "flash reset"]
+  - [bmc, clkgen, "reset / enable"]
+  - [ctrl, nand, "reset command"]
+  - [chip*, mem*, "RESET_n"]

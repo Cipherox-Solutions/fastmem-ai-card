@@ -1,0 +1,46 @@
+id: D-0016
+title: On-card flash tier is optional and is built only if the measured expert hit rate clears a cutoff
+status: proposed
+created: 2026-12-16
+decided_by: hassan + claude
+problem: >
+  The baseline card holds the whole model in DRAM (D-0001), so it needs no NAND flash for Kimi K2 class
+  models. Models of 2–5T parameters, or a cheaper card with less DRAM, would keep only part of the routed
+  experts in DRAM and load the rest from flash. Whether that reaches a usable speed depends on the expert
+  hit rate, which has not been measured.
+options:
+  - summary: No NAND on the card; the model must fit in DRAM; the weights load from the host SSD at start-up
+    pros: [simplest board, guaranteed speed, no guessing]
+    cons: [no way to run a model bigger than the card's DRAM, apart from a second card]
+  - summary: NAND tier that streams the whole flash-resident part of the model in a circular window every token
+    pros: [simple schedule, no prediction needed]
+    cons: [every token pulls all flash-resident bytes through flash; 1.5 TB at 50 GB/s is ~30 s per token for one user]
+  - summary: NAND tier as a cache, with common experts pinned in DRAM, misses loaded from flash and the next layer's picks prefetched
+    pros: [flash traffic is only the misses; parallel flash controllers scale bandwidth]
+    cons: [speed depends on hit rate and prediction accuracy, both unmeasured; controllers add cost, power and board area]
+chosen: >
+  Option 3, as an optional board variant, gated by measurement. The baseline card has no NAND tier (option 1),
+  only a small SPI flash for firmware. Build the NAND tier only if the measured effective hit rate is at or above
+  the cutoff for the controller count we can afford (table below).
+why: >
+  Prefetch hides the waiting but not the bytes, so the circular window cannot work for one user. A cache moves
+  only the misses. tools/perf/flash_tier.py gives the hit rate each controller count needs. Single-user use rules
+  out batching, which is the other way to share the flash cost.
+reversible: yes
+cutoff:
+  definition: >
+    Effective hit rate = share of a token's routed-expert bytes already in DRAM when the layer needs them
+    (pinned or LRU hits plus correctly prefetched experts). Measured with tools/routing/analyze.py on routing
+    logs from D-0010, on the user's own kind of work (coding, chat, long documents).
+  with_prefetch_20_tok_s: {1_controller: 94%, 2_controllers: 88%, 4_controllers: 76%, 8_controllers: 53%}
+  with_prefetch_10_tok_s: {1_controller: 88%, 2_controllers: 76%, 4_controllers: 53%, 8_controllers: 6%}
+  without_prefetch_20_tok_s: {1_controller: 100%, 2_controllers: 99%, 4_controllers: 98%, 8_controllers: 96%}
+  rule: >
+    Below the cutoff for the planned controller count, do not build the NAND tier; add DRAM or a second card
+    instead. Example: at a measured 80% with working prefetch, 2 controllers give ~12 tok/s and 4 give ~24 tok/s.
+caveats:
+  - All numbers are estimates for Kimi K2 class (22 GB per token, ~11.9 GB of it routed experts, 550 GB/s DRAM, 14 GB/s per SSD-class controller). Larger models change the bytes; rerun the script.
+  - Perfect prefetch is a best case. Real next-layer guessing misses some picks; those count as misses in the effective hit rate.
+  - Kimi-class routers are trained to spread load evenly, so topic skew (for example, only coding) may raise the hit rate less than hoped.
+  - The first word still waits while a prompt touches most experts (.docs/research/expert-offload.md).
+  - A 2–5T model also needs more active bytes per token; the cutoff table is for Kimi K2 class only.

@@ -1,0 +1,340 @@
+# History: what was asked and what was decided. One entry per change, appended by hand.
+# Format and rules: see AGENTS.md. Never edit or delete an old entry; correct it with a new one.
+- at: 2026-12-14 17:30
+  by: hassan
+  topic: model
+  asked: sizes of current frontier open models and the memory each needs
+  did: table of Kimi K3 (~2.8T/~104B active), Qwen3.8 2.4T, DeepSeek V4 Pro (~1.6T/~49B), MiMo-V2.6-Pro, DeepSeek V4.1 Flash
+  open: model figures come from secondary sources and are unverified
+- at: 2026-12-14 17:40
+  by: hassan
+  topic: memory
+  asked: must the full model be on the card, or can it load from the PC's SSD while prefetching active experts?
+  decided: full model on the card; host SSD only at install
+  refs:
+    decisions: [D-0001, D-0002]
+- at: 2026-12-14 17:50
+  by: hassan
+  topic: chip
+  asked: diagrams of the card and of the inside of one chip; where the KV cache lives
+  did: llm-card-architecture.svg, llm-chip-internals.svg, KV cache section in llm-card-architecture.md
+  refs:
+    files: [.docs/research/llm-card-architecture.md]
+- at: 2026-12-14 18:00
+  by: hassan
+  topic: roadmap
+  asked: the whole path from idea to silicon, including testing and simulators
+  did: llm-card-roadmap.md, phases 0-8 with gates
+  refs:
+    decisions: [D-0003]
+- at: 2026-12-14 19:15
+  by: hassan
+  topic: board
+  asked: a language for boards and systems (power trees, buck converters, boot order, clock sync, validation); compare with atopile
+  decided: build on atopile; our layer adds diagrams, sequencing, clock patterns, budgets
+  did: hardware-description-language-concept.md, atopile-example.ato
+  open: collect example diagrams, then a one-page spec
+  refs:
+    decisions: [D-0004]
+- at: 2026-12-15 10:00
+  by: hassan
+  topic: process
+  asked: own repo for this research so others can contribute over GitHub; rules, history, doc layout, offline HTML explainer
+  did: repo fastmem-ai-card, AGENTS.md, SPEC, history, decisions D-0001..D-0004, index.html explainer, private GitHub repo
+- at: 2026-12-15 11:30
+  by: hassan
+  topic: explainer
+  asked: main tabs only for problem, solution, architecture and what we build; background concepts in a sidebar; no mention of who works on the project
+  did: index.html split into main pages and a Concepts sidebar (AI models, memory, KV cache, glossary); added the FPGA prototype page; removed contributor descriptions from all docs
+  refs:
+    files: [index.html, AGENTS.md]
+- at: 2026-12-15 11:45
+  by: hassan
+  topic: prototype
+  asked: can we test on the VP1902 (largest FPGA) and does AWS F2 or F3 offer it; which small models to test on the FPGA; target up to ~5T parameters on two cards
+  decided: test-model ladder SmolLM2-135M -> DeepSeek-V2-Lite -> large models in simulation only (D-0005); AWS F2 first, VP1902 board for logic-heavy work (D-0006, proposed)
+  did: research note on FPGA platforms; reviewed public FPGA platform information
+  open: VP1902 board availability and memory speed grade
+  refs:
+    decisions: [D-0005, D-0006]
+    files: [.docs/research/fpga-platforms.md]
+- at: 2026-12-15 12:30
+  by: hassan
+  topic: explainer
+  asked: a diagram of how much memory each part holds, how layers are sized, and a step-by-step animation of data moving through the card
+  did: added the "One token, step by step" page (memory-size chart on a log scale, common mix-ups, 11-step animation with data amounts) and the "Layers and their shapes" concept page, worked for a 1T-parameter Kimi K2 class model on a 4-chip card
+  refs:
+    files: [index.html]
+- at: 2026-12-15 13:00
+  by: hassan
+  topic: explainer
+  asked: the solution page should explain the bus limit, why many small DRAMs, whether one chip handles one expert, SRAM sizes, and whether a faster DRAM clock helps
+  did: rewrote "The solution" as five challenges with fixes and three diagrams (one bus vs 16 buses, whole experts vs sliced experts, single vs A/B buffering) and a memory-type comparison table
+  refs:
+    decisions: [D-0002]
+    files: [index.html]
+- at: 2026-12-15 15:30
+  by: hassan
+  topic: explainer
+  asked: move the main menu into a fixed sidebar with main pages first, then a separator, then concept pages
+  did: replaced the top nav and concepts aside with one sticky sidebar; on narrow screens it becomes a top bar with a Menu button
+  refs:
+    files: [index.html]
+- at: 2026-12-15 16:30
+  by: hassan
+  topic: chip
+  asked: don't hard-code 4 chips; how many compute units fit on a board (heat, area); one expert per compute unit; name the unit; heat and pricing pages
+  decided: the unit is a "pod" (D-0007); 16-pod baseline, up to ~32 per card, experts sliced across pods, one expert per pod rejected (D-0008)
+  did: added Pods, Heat and power, and Cost pages with calculators; research notes on pods/power/cost and December 2026 prices
+  refs:
+    decisions: [D-0007, D-0008]
+    files: [index.html, .docs/research/pods-power-cost.md, .docs/research/pricing-2026-12.md]
+- at: 2026-12-15 17:00
+  by: hassan
+  topic: memory
+  asked: use smaller DRAMs (1–2 GB) in greater number per chip; find the sweet spot against real chips and plot it; when a second card beats bigger memory
+  decided: 32–48 GB per 32-bit bus is the sweet spot for a 1T MoE at 20 tok/s; bus bandwidth does not depend on capacity, so small DRAM only adds cards
+  did: sweet-spot chart (speed and cards vs GB per bus), real-chip cross-check table
+  refs:
+    decisions: [D-0008]
+    files: [index.html, .docs/research/pods-power-cost.md]
+- at: 2026-12-15 17:30
+  by: hassan
+  topic: chip
+  asked: if one expert is split across chips, how does routing work and is chip-to-chip bandwidth enough
+  did: added "How a sliced expert is computed" to the Pods page; experts live inside one layer, each pod multiplies the same 14 KB vector by its slice, and one sum per layer joins the parts (~0.1% of link bandwidth, under 1% of time)
+  refs:
+    decisions: [D-0002, D-0008]
+    files: [index.html]
+- at: 2026-12-15 18:30
+  by: hassan
+  topic: memory
+  asked: what if the card holds only some experts (e.g. 10 of 100) in DRAM and loads the rest from SSD; a page showing the effect on speed and value
+  did: added the "Smaller card: flash" page with a calculator, chart and table; research note on expert offload; fixed the routing section to count two sums per layer (attention and experts)
+  decided: the full model stays in DRAM (D-0001); a flash-cached card needs next-layer expert prediction and is revisited after phase 1 measures reuse
+  refs:
+    decisions: [D-0001]
+    files: [index.html, .docs/research/expert-offload.md]
+- at: 2026-12-15 18:45
+  by: hassan
+  topic: memory
+  asked: why does a pod have only one bus when the point of many DRAMs is many buses
+  decided: aim for one DRAM package per bus, 32 buses × 24 GB, if the board can route it; 16 × 48 GB is the minimum (D-0009, proposed)
+  did: added "One bus per pod, many buses per chip" with a diagram to the Pods page
+  refs:
+    decisions: [D-0009]
+    files: [index.html]
+- at: 2026-12-15 19:15
+  by: hassan
+  topic: roadmap
+  asked: add the reuse/prediction to-do to the explainer and explain how to measure it (own software, open data or diagnostic tools)
+  did: added a to-do list and measurement plan to the "Smaller card: flash" page; research note on measuring expert routing
+  decided: log routing ourselves with a router hook (no public per-token traces for 384-expert models); small models on a PC first, then Kimi K2 class on a rented server
+  refs:
+    files: [index.html, .docs/research/measure-expert-routing.md]
+- at: 2026-12-15 19:45
+  by: hassan
+  topic: roadmap
+  asked: can the routing script run on OpenRouter or another provider without own hardware
+  decided: no, AI APIs return only text; log routing with vLLM's routed-experts output on a rented 8× H200 server (D-0010)
+  did: updated the measurement plan on the flash page and in the research note
+  refs:
+    decisions: [D-0010]
+    files: [index.html, .docs/research/measure-expert-routing.md]
+- at: 2026-12-15 21:00
+  by: hassan
+  topic: roadmap
+  asked: write the routing logger and analysis scripts
+  did: added tools/routing (vLLM logger, transformers hook logger with next-layer guesses, analysis, trace format, tests, Docker test image)
+  open: first real run on OLMoE, then Kimi K2 class on a rented 8× H200 server
+  refs:
+    decisions: [D-0010]
+    files: [tools/routing/README.md, .docs/research/measure-expert-routing.md]
+- at: 2026-12-15 22:00
+  by: hassan
+  topic: roadmap
+  asked: add to the plan how to rent a GPU server for the routing runs
+  did: added .docs/research/rent-gpu.md (machines, prices as 2026-12 estimates, steps, cost safety); linked from roadmap phase 1, tools/routing/README.md and the explainer
+  refs:
+    decisions: [D-0010]
+    files: [.docs/research/rent-gpu.md]
+- at: 2026-12-15 22:30
+  by: hassan
+  topic: board
+  asked: build the board overview diagrams real schematics start with (system, clock, power, I2C, reset, power sequence)
+  decided: generate all of them from one YAML card description with Graphviz and WaveDrom in Docker
+  did: added tools/board (card model, renderer, Docker image) and the system block diagram; recorded slot power facts (75 W slot, ~90 W card needs an auxiliary 12 V connector)
+  open: power, sequence, clock, reset and management-bus diagrams; LPDDR5X power-up order unconfirmed
+  refs:
+    decisions: [D-0011, D-0004]
+    files: [tools/board/README.md, .docs/research/board/README.md]
+- at: 2026-12-15 23:30
+  by: hassan
+  topic: board
+  asked: build the remaining board overview diagrams
+  did: added power block (90.2 W; 19.3 W slot, 70.9 W 8-pin), power-on and power-off order, clock, reset and management-bus (I2C/SMBus/PMBus) diagrams from tools/board/card; the management bus reads its regulators from power.yaml; linked from the explainer's phase 7
+  open: PCIe common clock vs SRIS; chip-to-chip link reference clock; unique SMBus address per card with several cards; LPDDR5X power-up order rests on a TI note, not JESD209-5; per-rail voltages and splits are estimates
+  refs:
+    decisions: [D-0011]
+    files: [.docs/research/board/README.md, .docs/research/board/power.md, .docs/research/board/clock.md, .docs/research/board/reset.md, .docs/research/board/management.md]
+
+- at: 2026-12-15T23:59
+  by: hassan
+  topic: board diagrams consistency
+  asked: review the board diagrams for contradictions between sections
+  did: >-
+    Moved the clock generator into blocks.yaml so every section reuses one definition.
+    Added a load-time check that fails on duplicate block ids and on any power rail
+    missing from or repeated in the power-on order; it caught the fan rail, now sequenced
+    with the 12 V input. Aligned reset wording with the power-on order. Cited TI SBAA792
+    for the LPDDR5X rail order. Updated rental prices in D-0010, the routing guide and the explainer.
+  open: >-
+    PCIe common clock vs SRIS; SMBus address with several cards; whether the rail
+    sequence finishes inside the CEM minimum before PERST# release.
+  refs: [tools/board/board_model.py, tools/board/card/sequence.yaml, .docs/research/board/README.md]
+
+- at: 2026-12-16T00:30
+  by: hassan
+  topic: explainer
+  asked: show the generated board diagrams in the docs
+  did: >-
+    Added a "Board diagrams" page to index.html with all seven SVGs inline (system, power,
+    power on/off, clock, reset, management bus), each with a short note and source link.
+    Roadmap phase 7 now points to it.
+  refs:
+    files: [index.html, .docs/research/board/README.md]
+
+- at: 2026-12-16T01:30
+  by: hassan
+  topic: chip
+  asked: what else can be researched and thought through
+  decided: >-
+    Proposed D-0012: 64x64 MAC array per chip and a prefix cache of the KV between turns;
+    host-GPU prefill as an optional path. Split the KV cache across chips by sequence position.
+  did: >-
+    Quantified prompt processing (prefill) and long-context attention compute for Kimi K2 with
+    tools/perf/compute_time.py. Found the 32x32 baseline gives ~7 tok/s at 128K context and ~93 s
+    for a 10K-token prompt. Corrected the SPEC, architecture note and explainer, which said
+    compute was small and the KV cache split by head.
+  open: MAC energy and area in the target process; real MAC utilisation for attention.
+  refs:
+    decisions: [D-0012]
+    files: [.docs/research/compute-at-long-context.md, tools/perf/compute_time.py]
+
+- at: 2026-12-16T02:00
+  by: hassan
+  topic: explainer
+  asked: add the compute limit to the explainer's calculator
+  did: >-
+    The speed calculator now takes the multiplier array size (32x32, 64x64, 128x128 per chip),
+    shows speed as the lower of the memory and compute limits, names which one limits, and
+    estimates prompt processing (prefill) time for the conversation so far. Matches
+    tools/perf/compute_time.py within a few percent.
+  refs:
+    decisions: [D-0012]
+    files: [index.html]
+
+- at: 2026-12-16T03:30
+  by: hassan
+  topic: model
+  asked: research other topics as well
+  decided: >-
+    Proposed D-0013: experts INT4 as shipped (~4.5 bits with scales), other weights 8-bit, FP8 KV cache,
+    and the dequantizer formats. Proposed D-0014: PCIe 5 x16 host link, point-to-point chip links with
+    our own light protocol, runtime library first, then a vLLM plugin, then a ggml backend.
+  did: >-
+    Wrote research notes on quantization, speculative decoding on MoE, host software and links, and
+    prior art. Found the Kimi K2 Thinking checkpoint keeps attention, shared experts and lm_head in
+    BF16 (config.json), so a token reads ~33 GB as shipped (~17 tok/s), not ~16 GB. Updated
+    tools/perf/compute_time.py to ~22 GB per token and FP8 KV (decode ~25 tok/s short, ~20 at 128K
+    with 64x64), the long-context note, SPEC, architecture note and explainer.
+  open: >-
+    Quality of 8-bit non-expert layers and FP8 KV on Kimi; card-to-GPU peer-to-peer on consumer PCs;
+    whether speculation is worth the sequencer change (~1.3x at best, estimate).
+  refs:
+    decisions: [D-0013, D-0014]
+    files: [.docs/research/quantization.md, .docs/research/speculative-decoding-moe.md, .docs/research/host-software-and-links.md, .docs/research/prior-art.md, tools/perf/spec_decode_moe.py, tools/perf/compute_time.py]
+
+- at: 2026-12-16T04:00
+  by: hassan
+  topic: model
+  asked: take 4-bit for now and put it in the target
+  decided: >-
+    4-bit is the target weight format. D-0013 accepted: experts INT4 as shipped, the small
+    always-read part at 8 bits, FP8 KV cache; the hardware also reads 8-bit weights.
+  refs:
+    decisions: [D-0013]
+    files: [.docs/SPEC.md]
+
+- at: 2026-12-16T04:30
+  by: hassan
+  topic: chip
+  asked: cross-check whether the hardware needs changes to handle future model types and hardware trends
+  decided: >-
+    Proposed D-0015: programmable vector core, per-layer sequencer program, DMA gather by token index,
+    ternary weights in the dequantizer, router for up to 4 tokens per pass, swappable memory controller.
+  did: >-
+    Checked the chip design against hybrid models, sparse attention, ternary weights, multi-token steps
+    and new memory types; found six gaps. Updated SPEC, architecture note, explainer chip cards.
+  open: Sources for each trend; vector core size and speed.
+  refs:
+    decisions: [D-0015]
+    files: [.docs/research/future-model-readiness.md]
+
+- at: 2026-12-16T04:45
+  by: hassan
+  topic: chip
+  asked: put the future-model-readiness cross-check in the to-do, then update the explainer later
+  did: Added a To do entry to SPEC.md for the D-0015 cross-check and the explainer update afterwards.
+  refs:
+    decisions: [D-0015]
+    files: [.docs/SPEC.md]
+- at: 2026-12-16 05:15
+  by: hassan
+  topic: explainer
+  asked: an animation showing how one token's numbers multiply through two layers' weights
+  did: added a step-through widget to the Layers page; token becomes 3 numbers, layer 1 (3x3 = 9 weights) gives 3 outputs, layer 2 (3x4 = 12 weights) gives 4; each step shows the products and per-output sums
+  decided: used 9 and 12 weights instead of 10 and 13, because a layer's weight count is always inputs x outputs
+  refs:
+    files: [index.html]
+- at: 2026-12-16 05:40
+  by: hassan
+  topic: explainer
+  asked: a simpler picture of the two-layer example, as circles joined by lines instead of tables
+  did: added an animated network diagram (3 → 3 → 4 circles, one line per weight) to the step-through widget. The lines feeding the current output light up with their weights, and finished outputs show their values. The tables moved into a fold-out
+  refs:
+    files: [index.html]
+- at: 2026-12-16 06:10
+  by: hassan
+  topic: explainer
+  asked: a second animation with more than one token, to show how attention lets an earlier token affect a later one
+  did: added an 8-step attention animation under the layer one. "the" stores its k and v. "king" makes q, k and v, scores its q against each key (2 and 0, softmax 88% and 12%), blends the values to [2.6, 0.1] and adds that onto its own numbers. Notes say "the" is not re-run (KV cache) and that the mix comes from the tokens, not from fixed weights
+  refs:
+    files: [index.html]
+- at: 2026-12-16 06:40
+  by: hassan
+  topic: explainer
+  asked: the circles-and-lines animation with two tokens and a KV memory box under each layer, showing the first token saving and the next token reading
+  did: added an 11-step animation. "the" then "king" go through 2 layers of 2 circles each. Each layer saves the token's row into its own memory box, then reads every row as a share-weighted mix (layer 1 75/25, layer 2 50/50). The three step-through widgets on the Layers page now share one stepPlayer function
+  refs:
+    files: [index.html]
+- at: 2026-12-16 07:10
+  by: hassan
+  topic: memory
+  asked: whether the card needs NAND flash when the whole model fits in DRAM, and when a flash tier is worth it for models bigger than DRAM
+  decided: the baseline card has no NAND tier (weights load from the host SSD at start-up; a small SPI flash holds firmware). The NAND tier becomes an optional variant, built only if the measured effective expert hit rate clears the cutoff for the planned number of flash controllers. A circular window over the whole model is ruled out for one user
+  did: added tools/perf/flash_tier.py (speed by hit rate and controller count, plus cutoffs), D-0016, a cutoff section in expert-offload.md, SPEC lines and a cutoff table on the explainer's flash page
+  open: effective hit rate with prefetch on real Kimi routing logs (phase 1, D-0010)
+  refs:
+    decisions: [D-0016, D-0001, D-0010]
+    files: [tools/perf/flash_tier.py, .docs/research/expert-offload.md, .docs/SPEC.md, index.html]
+- at: 2026-12-21 10:30
+  by: hassan
+  topic: board
+  asked: card variants sized for smaller and bigger models, up to ~2T on one card and several cards beyond; how several cards stay in sync across PCIe and different clocks
+  decided: every card holds its model fully in DRAM, because evenly spread routing would make a partly loaded card miss on almost every token. Four sizes - S 256 GB, M 512 GB, L 768 GB on one 16-pod board with different DRAM packages, XL 1.5 TB on a 24-pod board. Larger models use several XL cards that sync on data at two points per layer, with no shared clock
+  did: added tools/perf/card_variants.py, D-0017, research/card-variants.md, SPEC lines and a Card sizes page in the explainer
+  open: model sizes in the table are recalled from model cards, not verified; whether 32 GB LPDDR5X packages run at full speed
+  refs:
+    decisions: [D-0017, D-0001, D-0016, D-0009]
+    files: [tools/perf/card_variants.py, .docs/research/card-variants.md, .docs/SPEC.md, index.html]

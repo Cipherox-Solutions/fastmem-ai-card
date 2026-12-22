@@ -1,0 +1,43 @@
+id: D-0013
+title: Plan bytes per token from the real checkpoint; dequantizer formats
+status: accepted
+created: 2026-12-16
+decided_by: hassan
+problem: >
+  The project assumed every weight at 4 bits, so ~16 GB read per token for a 1T MoE (Kimi K2 class).
+  The Kimi K2 Thinking checkpoint (config.json, quantization_config) keeps only the routed experts in
+  INT4 (symmetric, group size 32); attention, shared experts, the dense layer and lm_head stay BF16.
+  With a 16-bit scale per group the experts cost ~4.5 bits per weight. Read as shipped, a token is
+  ~33 GB, ~17 tok/s at 550 GB/s: below the 20 tok/s goal. Detail: .docs/research/quantization.md.
+options:
+  - summary: Routed experts as shipped (INT4, ~4.5 bits with scales); re-quantize all other weights to 8 bits; FP8 KV cache
+    pros:
+      - ~22 GB per token, ~25 tok/s at 550 GB/s (estimate, bandwidth-only ceiling)
+      - Experts keep the vendor's quantization-aware-trained weights (no re-quantizing of 97% of the bytes)
+      - 8-bit for attention and shared weights is a small, well-studied loss (unverified for Kimi)
+      - ~583 GB stored with FP8 KV, fits the 768 GB card
+    cons:
+      - Needs our own quality check of the 8-bit non-expert layers
+  - summary: Use the checkpoint as shipped (BF16 non-experts)
+    pros:
+      - No quality risk; bit-exact with the vendor
+    cons:
+      - ~33 GB per token, ~17 tok/s at 550 GB/s; needs the 32-bus card for 20 tok/s
+  - summary: Lower-bit experts (~2.5-3.25 bits mixed)
+    pros:
+      - ~330-425 GB stored; cheaper card or bigger models
+    cons:
+      - Only ~25% faster for ~43% less DRAM; Kimi perplexity +7% at 3.25 bits, +41% at 2.26 bits (community figures)
+      - 2-bit DeepSeek loses clearly on reasoning benchmarks
+chosen: Routed experts as shipped (INT4, ~4.5 bits with scales); re-quantize all other weights to 8 bits; FP8 KV cache
+why: >
+  It keeps 20 tok/s with margin on the 16-bus baseline and keeps the expert weights the model was
+  trained for. The dequantizer must read: INT4 symmetric with group 32/64/128 and a 16-bit scale;
+  FP4 E2M1 with a block scale (MXFP4 and NVFP4 through one 16-entry lookup); FP8 and BF16
+  pass-through. A 2-3 bit codebook or trellis path stays optional until our own evaluation.
+reversible: yes, formats are software and dequantizer tables; the 16-bit scale path is the only hardware cost
+caveats:
+  - Scale dtype of the Kimi checkpoint is not stated; 4.5 bits per weight is inferred from file size (estimate)
+  - Quality of 8-bit attention and shared experts on Kimi is not measured yet (roadmap phase 2)
+  - FP8 MLA latent cache quality at 128K is reported for DeepSeek (FlashMLA), not measured on Kimi
+  - The explainer's worked example still uses "all weights at 4 bits" (~16 GB per token) as a simplified picture

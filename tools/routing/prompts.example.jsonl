@@ -1,0 +1,4 @@
+{"messages": [{"role": "user", "content": "Explain how a mixture-of-experts language model decides which experts to use for each word."}]}
+{"messages": [{"role": "user", "content": "Write a Python function that merges overlapping intervals, with tests."}]}
+{"messages": [{"role": "user", "content": "Summarise the causes of the 2008 financial crisis in five bullet points."}]}
+{"prompt": "The history of the printing press begins"}

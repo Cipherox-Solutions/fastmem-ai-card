@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 960" width="100%" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .title { font-size: 22px; font-weight: 700; fill: #0f172a; }
+      .h { font-size: 16px; font-weight: 700; fill: #0f172a; }
+      .t { font-size: 13px; fill: #334155; }
+      .s { font-size: 12px; fill: #64748b; }
+      .line { stroke: #475569; stroke-width: 2; fill: none; }
+      .dash { stroke: #475569; stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+    </style>
+  </defs>
+
+  <rect width="1000" height="960" fill="#ffffff"/>
+  <text x="500" y="34" text-anchor="middle" class="title">Local frontier-LLM PCIe card — high-level architecture</text>
+
+  <!-- Host -->
+  <rect x="40" y="56" width="920" height="96" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+  <text x="60" y="80" class="h">Host PC</text>
+  <rect x="80" y="92" width="360" height="48" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="260" y="113" text-anchor="middle" class="t">CPU + system RAM</text>
+  <text x="260" y="130" text-anchor="middle" class="s">sends prompt, receives tokens</text>
+  <rect x="560" y="92" width="360" height="48" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="740" y="113" text-anchor="middle" class="t">Host NVMe SSD</text>
+  <text x="740" y="130" text-anchor="middle" class="s">model file, used once at install</text>
+
+  <!-- PCIe -->
+  <line x1="500" y1="152" x2="500" y2="214" class="line" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="515" y="178" class="t">PCIe 5.0 x16 · ~64 GB/s</text>
+  <text x="515" y="196" class="s">runtime: a few bytes per token</text>
+
+  <!-- Card -->
+  <rect x="20" y="216" width="960" height="600" rx="16" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5"/>
+  <text x="40" y="242" class="h">PCIe card</text>
+
+  <!-- Controller -->
+  <rect x="300" y="230" width="400" height="58" rx="10" fill="#e0e7ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="500" y="254" text-anchor="middle" class="h">Host interface + controller</text>
+  <text x="500" y="274" text-anchor="middle" class="s">PCIe endpoint · scheduler · expert router · prefetch</text>
+
+  <!-- Interconnect -->
+  <line x1="500" y1="288" x2="500" y2="312" class="line"/>
+  <rect x="60" y="312" width="880" height="26" rx="6" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="500" y="330" text-anchor="middle" class="t">Chip-to-chip interconnect · small activation vectors (KB) per layer</text>
+
+  <!-- Compute chips -->
+  <g id="chips">
+    <!-- chip template repeated at x = 50, 285, 520, 755 -->
+    <g transform="translate(50,0)">
+      <line x1="97" y1="338" x2="97" y2="362" class="line"/>
+      <rect x="0" y="362" width="195" height="150" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+      <text x="97" y="386" text-anchor="middle" class="h">Compute chip 0</text>
+      <rect x="15" y="398" width="165" height="34" rx="6" fill="#ffffff" stroke="#16a34a"/>
+      <text x="97" y="420" text-anchor="middle" class="t">MAC array (4/8-bit)</text>
+      <rect x="15" y="442" width="80" height="54" rx="6" fill="#fef9c3" stroke="#ca8a04"/>
+      <text x="55" y="464" text-anchor="middle" class="t">SRAM A</text>
+      <text x="55" y="482" text-anchor="middle" class="s">this layer</text>
+      <rect x="100" y="442" width="80" height="54" rx="6" fill="#fef9c3" stroke="#ca8a04"/>
+      <text x="140" y="464" text-anchor="middle" class="t">SRAM B</text>
+      <text x="140" y="482" text-anchor="middle" class="s">next layer</text>
+    </g>
+    <g transform="translate(285,0)">
+      <line x1="97" y1="338" x2="97" y2="362" class="line"/>
+      <rect x="0" y="362" width="195" height="150" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+      <text x="97" y="386" text-anchor="middle" class="h">Compute chip 1</text>
+      <rect x="15" y="398" width="165" height="34" rx="6" fill="#ffffff" stroke="#16a34a"/>
+      <text x="97" y="420" text-anchor="middle" class="t">MAC array (4/8-bit)</text>
+      <rect x="15" y="442" width="80" height="54" rx="6" fill="#fef9c3" stroke="#ca8a04"/>
+      <text x="55" y="464" text-anchor="middle" class="t">SRAM A</text>
+      <text x="55" y="482" text-anchor="middle" class="s">this layer</text>
+      <rect x="100" y="442" width="80" height="54" rx="6" fill="#fef9c3" stroke="#ca8a04"/>
+      <text x="140" y="464" text-anchor="middle" class="t">SRAM B</text>
+      <text x="140" y="482" text-anchor="middle" class="s">next layer</text>
+    </g>
+    <g transform="translate(520,0)">
+      <line x1="97" y1="338" x2="97" y2="362" class="line"/>
+      <rect x="0" y="362" width="195" height="150" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+      <text x="97" y="386" text-anchor="middle" class="h">Compute chip 2</text>
+      <rect x="15" y="398" width="165" height="34" rx="6" fill="#ffffff" stroke="#16a34a"/>
+      <text x="97" y="420" text-anchor="middle" class="t">MAC array (4/8-bit)</text>
+      <rect x="15" y="442" width="80" height="54" rx="6" fill="#fef9c3" stroke="#ca8a04"/>
+      <text x="55" y="464" text-anchor="middle" class="t">SRAM A</text>
+      <text x="55" y="482" text-anchor="middle" class="s">this layer</text>
+      <rect x="100" y="442" width="80" height="54" rx="6" fill="#fef9c3" stroke="#ca8a04"/>
+      <text x="140" y="464" text-anchor="middle" class="t">SRAM B</text>
+      <text x="140" y="482" text-anchor="middle" class="s">next layer</text>
+    </g>
+    <g transform="translate(755,0)">
+      <line x1="97" y1="338" x2="97" y2="362" class="line"/>
+      <rect x="0" y="362" width="195" height="150" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+      <text x="97" y="386" text-anchor="middle" class="h">Compute chip N−1</text>
+      <rect x="15" y="398" width="165" height="34" rx="6" fill="#ffffff" stroke="#16a34a"/>
+      <text x="97" y="420" text-anchor="middle" class="t">MAC array (4/8-bit)</text>
+      <rect x="15" y="442" width="80" height="54" rx="6" fill="#fef9c3" stroke="#ca8a04"/>
+      <text x="55" y="464" text-anchor="middle" class="t">SRAM A</text>
+      <text x="55" y="482" text-anchor="middle" class="s">this layer</text>
+      <rect x="100" y="442" width="80" height="54" rx="6" fill="#fef9c3" stroke="#ca8a04"/>
+      <text x="140" y="464" text-anchor="middle" class="t">SRAM B</text>
+      <text x="140" y="482" text-anchor="middle" class="s">next layer</text>
+    </g>
+  </g>
+
+  <!-- DRAM row -->
+  <g>
+    <line x1="80" y1="512" x2="80" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="120" y1="512" x2="120" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="160" y1="512" x2="160" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="200" y1="512" x2="200" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="315" y1="512" x2="315" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="355" y1="512" x2="355" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="395" y1="512" x2="395" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="435" y1="512" x2="435" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="550" y1="512" x2="550" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="590" y1="512" x2="590" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="630" y1="512" x2="630" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="670" y1="512" x2="670" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="785" y1="512" x2="785" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="825" y1="512" x2="825" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="865" y1="512" x2="865" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="905" y1="512" x2="905" y2="572" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <text x="500" y="548" text-anchor="middle" class="s" style="paint-order:stroke" stroke="#f8fafc" stroke-width="4">independent memory channels per chip</text>
+
+    <rect x="50" y="574" width="195" height="62" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+    <text x="147" y="600" text-anchor="middle" class="h">DRAM ×8–16</text>
+    <text x="147" y="620" text-anchor="middle" class="s">LPDDR5X / GDDR7</text>
+    <rect x="285" y="574" width="195" height="62" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+    <text x="382" y="600" text-anchor="middle" class="h">DRAM ×8–16</text>
+    <text x="382" y="620" text-anchor="middle" class="s">LPDDR5X / GDDR7</text>
+    <rect x="520" y="574" width="195" height="62" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+    <text x="617" y="600" text-anchor="middle" class="h">DRAM ×8–16</text>
+    <text x="617" y="620" text-anchor="middle" class="s">LPDDR5X / GDDR7</text>
+    <rect x="755" y="574" width="195" height="62" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+    <text x="852" y="600" text-anchor="middle" class="h">DRAM ×8–16</text>
+    <text x="852" y="620" text-anchor="middle" class="s">LPDDR5X / GDDR7</text>
+  </g>
+
+  <!-- Flash row -->
+  <g>
+    <line x1="147" y1="636" x2="147" y2="690" class="dash" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="382" y1="636" x2="382" y2="690" class="dash" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="617" y1="636" x2="617" y2="690" class="dash" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="852" y1="636" x2="852" y2="690" class="dash" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <text x="500" y="668" text-anchor="middle" class="s">cache misses / boot load</text>
+
+    <rect x="50" y="692" width="900" height="62" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>
+    <text x="500" y="718" text-anchor="middle" class="h">On-card NAND flash · many channels</text>
+    <text x="500" y="738" text-anchor="middle" class="s">full model copy (1–4 TB) · boot source · cold experts when DRAM &lt; model size</text>
+  </g>
+
+  <text x="500" y="790" text-anchor="middle" class="s">Every expert is striped across all chips and channels, so all of them work on every token.</text>
+
+  <!-- Legend -->
+  <text x="40" y="852" class="h">Memory tiers</text>
+  <rect x="40" y="866" width="18" height="18" rx="3" fill="#fef9c3" stroke="#ca8a04"/>
+  <text x="66" y="880" class="t">Tier 0 · SRAM (on-chip) · 100–500 MB per chip · ~10+ TB/s</text>
+  <rect x="40" y="894" width="18" height="18" rx="3" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="66" y="908" class="t">Tier 1 · DRAM · 256 GB–1.5 TB · 0.3–1 TB/s total · whole model or hot experts</text>
+  <rect x="40" y="922" width="18" height="18" rx="3" fill="#ffedd5" stroke="#ea580c"/>
+  <text x="66" y="936" class="t">Tier 2 · NAND flash · 1–4 TB · ~50–200 GB/s · full copy + cold experts</text>
+
+  <text x="960" y="880" text-anchor="end" class="s">Target: 1–3T-param MoE, one user</text>
+  <text x="960" y="900" text-anchor="end" class="s">~20 tok/s, 4-bit weights</text>
+  <text x="960" y="920" text-anchor="end" class="s">needs 0.3–1 TB/s total memory bandwidth</text>
+</svg>

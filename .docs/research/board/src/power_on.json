@@ -1,0 +1,117 @@
+{
+ "signal": [
+  [
+   "Start",
+   {
+    "name": "3.3 Vaux / standby VR",
+    "wave": "01...................."
+   },
+   {
+    "name": "Management MCU running",
+    "wave": "0.1..................."
+   },
+   {
+    "name": "12 V + 3.3 V, protection on",
+    "wave": "0..1.................."
+   },
+   {
+    "name": "Fan (12 V direct)",
+    "wave": "0..1.................."
+   }
+  ],
+  [
+   "Core",
+   {
+    "name": "Controller core",
+    "wave": "0...1................."
+   },
+   {
+    "name": "Compute-chip core",
+    "wave": "0...1................."
+   }
+  ],
+  [
+   "Memory",
+   {
+    "name": "LPDDR5X VDD1",
+    "wave": "0....1................"
+   },
+   {
+    "name": "LPDDR5X VDD2H",
+    "wave": "0.....1..............."
+   },
+   {
+    "name": "LPDDR5X VDD2L",
+    "wave": "0......1.............."
+   },
+   {
+    "name": "LPDDR5X VDDQ",
+    "wave": "0.......1............."
+   },
+   {
+    "name": "NAND VCC",
+    "wave": "0........1............"
+   },
+   {
+    "name": "NAND VCCQ",
+    "wave": "0.........1..........."
+   }
+  ],
+  [
+   "I/O",
+   {
+    "name": "1.8 V I/O",
+    "wave": "0..........1.........."
+   },
+   {
+    "name": "3.3 V I/O",
+    "wave": "0...........1........."
+   },
+   {
+    "name": "SerDes / PCIe PHY",
+    "wave": "0............1........"
+   }
+  ],
+  [
+   "Release",
+   {
+    "name": "Card power-good",
+    "wave": "0.............1......."
+   },
+   {
+    "name": "Local clocks locked",
+    "wave": "0..............1......"
+   },
+   {
+    "name": "REFCLK stable (host)",
+    "wave": "0...............1....."
+   },
+   {
+    "name": "PERST# released (host)",
+    "wave": "0................1...."
+   },
+   {
+    "name": "Controller PCIe reset released (PERST# AND power-good)",
+    "wave": "0.................1..."
+   },
+   {
+    "name": "Controller core + compute-chip resets (MCU, clocks locked)",
+    "wave": "0..................1.."
+   },
+   {
+    "name": "LPDDR5X RESET_n released",
+    "wave": "0...................1."
+   }
+  ]
+ ],
+ "head": {
+  "text": "Power-on sequence: order only, timings per datasheet, TBD",
+  "tick": 0
+ },
+ "foot": {
+  "text": "columns are steps, not time · roles, not parts"
+ },
+ "config": {
+  "hscale": 1
+ }
+}

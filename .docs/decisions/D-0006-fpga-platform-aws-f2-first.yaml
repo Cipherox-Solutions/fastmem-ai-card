@@ -1,0 +1,32 @@
+id: D-0006
+title: Prototype on AWS F2 first; VP1902 board for logic-heavy and board-level work
+status: proposed
+created: 2026-12-15
+decided_by: hassan + claude
+problem: >
+  The prototype needs an FPGA. The AMD Versal Premium VP1902 is the largest FPGA available.
+  AWS rents FPGAs by the hour. Which do we build on?
+options:
+  - summary: AMD VP1902 (on-premises board)
+    pros:
+      - Largest logic (18.5M cells) and on-chip memory (~107 MB); room for several compute chips and their links
+      - PCIe Gen5 and many fast transceivers
+    cons:
+      - Not available on AWS or other major clouds; must buy or borrow hardware
+      - No HBM; boards use DDR4/LPDDR4 at tens of GB/s (estimate), too little to judge tokens/s
+  - summary: AWS EC2 F2 (AMD VU47P)
+    pros:
+      - Rent by the hour, no hardware purchase; 1 to 8 FPGAs per instance
+      - 16 GiB HBM at up to 460 GiB/s per FPGA, close to our per-chip bandwidth target
+    cons:
+      - Smaller logic than VP1902; AWS shell takes part of the device
+      - 16 GiB HBM limits the test model size (see D-0005)
+chosen: AWS F2 first; the VP1902 board when logic size or board-level work needs it.
+why: >
+  Our design is memory-bound and its compute block is small, so bandwidth decides the platform, not logic size.
+  F2 has the bandwidth and costs nothing up front. An AWS "F3" does not exist (checked 2026-12-15), and no cloud
+  rents the VP1902.
+reversible: yes; RTL is portable across AMD FPGAs, only the shell/interface layer changes.
+caveats:
+  - Status is proposed until the VP1902 board's availability and memory speed are known.
+  - Details in .docs/research/fpga-platforms.md.

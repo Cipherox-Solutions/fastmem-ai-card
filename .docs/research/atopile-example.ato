@@ -1,0 +1,43 @@
+# Sketch of the LLM card's power entry in atopile (ato language).
+# Not built yet: syntax follows atopile's own examples (examples/equations, led_badge) as of Dec 2026.
+
+import ElectricPower
+
+# Our own chip does not exist in any library, so we declare its pins and power needs once.
+component LlmComputeChip:
+    """Custom compute chip: core rail, DRAM I/O rail, ground."""
+    signal VDD_CORE ~ pin 1
+    signal VDDQ ~ pin 2
+    signal GND ~ pin 3
+
+    core_power = new ElectricPower
+    core_power.hv ~ VDD_CORE
+    core_power.lv ~ GND
+    assert core_power.voltage within 0.75V +/- 3%
+
+    dram_io_power = new ElectricPower
+    dram_io_power.hv ~ VDDQ
+    dram_io_power.lv ~ GND
+    assert dram_io_power.voltage within 0.5V +/- 5%
+
+# A step-down regulator, written as a reusable module with an input and an output rail.
+module CoreBuck:
+    power_in = new ElectricPower
+    power_out = new ElectricPower
+    assert power_in.voltage within 4.5V to 17V
+    assert power_out.voltage within 0.75V +/- 3%
+
+module LlmCard:
+    pcie_12v = new ElectricPower
+    assert pcie_12v.voltage within 12V +/- 8%
+
+    chip0 = new LlmComputeChip
+    core_buck = new CoreBuck
+
+    # 12 V from the slot -> buck -> chip core rail.
+    pcie_12v ~ core_buck.power_in
+    core_buck.power_out ~ chip0.core_power
+
+    # Wiring the 12 V rail straight to the chip would make the solver fail:
+    # 12 V +/- 8% cannot satisfy the chip's 0.75 V +/- 3% assertion.
+    # pcie_12v ~ chip0.core_power

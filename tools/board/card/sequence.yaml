@@ -1,0 +1,62 @@
+# Power-up order, one step per entry; signals in one step have no required order between them.
+# Order only: every timing is per datasheet, TBD. `rail` names a rail in power.yaml.
+# Power-off is this list reversed, except the signals in `off_first` (asserted before anything else)
+# and `always_on` (stays powered).
+groups:
+  - name: Start
+    signals:
+      - {id: vaux,       name: "3.3 Vaux / standby VR", rail: standby}
+      - {id: bmc,        name: "Management MCU running"}
+      - {id: inputs,     name: "12 V + 3.3 V, protection on"}
+      - {id: fan,        name: "Fan (12 V direct)", rail: fan}
+  - name: Core
+    signals:
+      - {id: vcore_ctrl, name: "Controller core", rail: vcore_ctrl}
+      - {id: vcore_chip, name: "Compute-chip core", rail: vcore_chip}
+  - name: Memory
+    signals:
+      - {id: vdd1,       name: "LPDDR5X VDD1", rail: vdd1}
+      - {id: vdd2h,      name: "LPDDR5X VDD2H", rail: vdd2h}
+      - {id: vdd2l,      name: "LPDDR5X VDD2L", rail: vdd2l}
+      - {id: vddq,       name: "LPDDR5X VDDQ", rail: vddq}
+      - {id: nand_vcc,   name: "NAND VCC", rail: nand_vcc}
+      - {id: nand_vccq,  name: "NAND VCCQ", rail: nand_vccq}
+  - name: I/O
+    signals:
+      - {id: io18,       name: "1.8 V I/O", rail: io18}
+      - {id: io33,       name: "3.3 V I/O", rail: io33}
+      - {id: vserdes,    name: "SerDes / PCIe PHY", rail: vserdes}
+  - name: Release
+    signals:
+      - {id: pg,         name: "Card power-good"}
+      - {id: clocks,     name: "Local clocks locked"}
+      - {id: refclk,     name: "REFCLK stable (host)"}
+      - {id: perst,      name: "PERST# released (host)"}
+      - {id: rst_ctrl,   name: "Controller PCIe reset released (PERST# AND power-good)"}
+      - {id: rst_chip,   name: "Controller core + compute-chip resets (MCU, clocks locked)"}
+      - {id: rst_dram,   name: "LPDDR5X RESET_n released"}
+
+steps:
+  - [vaux]
+  - [bmc]
+  - [inputs, fan]
+  - [vcore_ctrl, vcore_chip]
+  - [vdd1]
+  - [vdd2h]
+  - [vdd2l]
+  - [vddq]
+  - [nand_vcc]
+  - [nand_vccq]
+  - [io18]
+  - [io33]
+  - [vserdes]
+  - [pg]
+  - [clocks]
+  - [refclk]
+  - [perst]
+  - [rst_ctrl]
+  - [rst_chip]
+  - [rst_dram]
+
+off_first: [perst]
+always_on: [vaux, bmc]

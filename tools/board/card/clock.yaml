@@ -1,0 +1,34 @@
+# Clock tree: sources, fan-out and receivers. Roles, not parts; frequencies are estimates unless noted.
+title: Clock block diagram (roles not parts, frequencies are estimates)
+use:
+  clkgen: low-jitter, several outputs
+  edge: slot REFCLK
+  ctrl: PCIe PHY, link PHY and core PLLs
+  chip*: link PHY, memory and core PLLs
+  mem*: clocked by its chip only
+  nand: clocked by the controller
+  bootflash: clocked by the controller
+  bmc: runs before the generator is set up
+blocks:
+  - {id: xo, label: Reference oscillator, kind: clock, note: "crystal or XO, frequency TBD"}
+  - {id: pciemux, label: PCIe clock select, kind: clock, note: "slot (common clock) or local (SRIS)"}
+  - {id: linkbuf, label: Link reference fan-out, kind: clock, note: "5 outputs, matched"}
+  - {id: membuf, label: Memory/core reference fan-out, kind: clock, note: "5 outputs"}
+  - {id: mcuxtal, label: MCU crystal, kind: clock, note: "or internal oscillator, on 3.3 Vaux"}
+links:
+  - [edge, pciemux, "REFCLK 100 MHz HCSL"]
+  - [xo, clkgen, "reference"]
+  - [clkgen, pciemux, "local 100 MHz (option)"]
+  - [pciemux, ctrl, "PCIe PHY refclk"]
+  - [clkgen, linkbuf, "SerDes ref, 100 or 156.25 MHz"]
+  - [linkbuf, ctrl, ""]
+  - [linkbuf, chip*, "link refclk"]
+  - [clkgen, membuf, "PLL ref, ~100 MHz"]
+  - [membuf, ctrl, "core ref"]
+  - [membuf, chip*, "memory + core ref"]
+  - [chip*, mem*, "CK + WCK"]
+  - [ctrl, nand, "NAND interface strobes"]
+  - [ctrl, bootflash, "SCK"]
+  - [mcuxtal, bmc, "MCU clock"]
+  - [bmc, clkgen, "I2C setup, enable, lock status", control]
+  - [bmc, pciemux, "select", control]

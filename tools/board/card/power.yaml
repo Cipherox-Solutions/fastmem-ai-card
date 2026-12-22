@@ -1,0 +1,32 @@
+# Power tree: inputs, input protection and one regulator (VR) per role. Roles, not part numbers.
+# Watts are at the regulator output, for 16 pods at target load, and follow the power model in index.html.
+# Voltages and the split between rails are estimates unless a source is given in .docs/research/board/power.md.
+efficiency: 0.88          # index.html power model
+budget_w: 90              # .docs/SPEC.md (estimate)
+tolerance_w: 3
+
+inputs:
+  slot12:  {label: "Slot 12 V",       block: edge,   limit_w: 66,  protection: slot_fuse}
+  slot33:  {label: "Slot 3.3 V",      block: edge,   limit_w: 9.9, protection: slot_fuse}
+  vaux:    {label: "Slot 3.3 Vaux",   block: edge,   limit_w: null}   # limit unconfirmed (PCIe CEM)
+  aux12:   {label: "8-pin aux 12 V",  block: aux12v, limit_w: 150, protection: aux_hotswap}
+
+protection:
+  slot_fuse:   {label: "Slot eFuse",          note: "current limit, inrush, fault off"}
+  aux_hotswap: {label: "Aux hot-swap / eFuse", note: "current limit, inrush, fault off"}
+
+# `volts` is used for the current estimate; `text` is what the diagram shows.
+rails:
+  vcore_chip: {label: "Compute-chip core VR", input: aux12,  volts: 0.75, text: "~0.75 V", watts: 33.6, loads: ["chip*"], note: "MACs, SRAM, memory-bus PHY"}
+  vdd1:       {label: "LPDDR5X VDD1 VR",      input: aux12,  volts: 1.8,  text: "1.8 V",   watts: 2.9,  loads: ["dram*"]}
+  vdd2h:      {label: "LPDDR5X VDD2H VR",     input: aux12,  volts: 1.05, text: "1.05 V",  watts: 19.2, loads: ["dram*"]}
+  vdd2l:      {label: "LPDDR5X VDD2L VR",     input: aux12,  volts: 0.9,  text: "0.9 V",   watts: 1.0,  loads: ["dram*"], note: "may tie to VDD2H"}
+  vddq:       {label: "LPDDR5X VDDQ VR",      input: aux12,  volts: 0.5,  text: "0.5 V",   watts: 5.7,  loads: ["dram*"]}
+  vcore_ctrl: {label: "Controller core VR",   input: slot12, volts: 0.8,  text: "~0.8 V",  watts: 6.0,  loads: [ctrl]}
+  vserdes:    {label: "SerDes / PCIe PHY VR", input: slot12, volts: 0.9,  text: "~0.9 V",  watts: 4.0,  loads: [ctrl, "chip*"], note: "host link and chip-to-chip links"}
+  nand_vcc:   {label: "NAND VCC VR",          input: slot12, volts: 2.5,  text: "~2.5 V",  watts: 2.0,  loads: [nand]}
+  nand_vccq:  {label: "NAND VCCQ VR",         input: slot12, volts: 1.2,  text: "~1.2 V",  watts: 1.0,  loads: [nand, ctrl]}
+  io33:       {label: "3.3 V I/O switch",  pmbus: false,     input: slot33, volts: 3.3,  text: "3.3 V",   watts: 0.9,  loads: [bootflash, ctrl, bmc]}
+  io18:       {label: "1.8 V I/O VR",         input: slot33, volts: 1.8,  text: "1.8 V",   watts: 0.6,  loads: [ctrl, "chip*"]}
+  standby:    {label: "Management standby VR", input: vaux,  volts: 3.3,  text: "3.3 V",   watts: 0.5,  pmbus: stbybus, loads: [bmc], note: "on whenever the PC has standby power"}
+  fan:        {label: "Fan (direct, no VR)",  input: slot12, volts: 12,   text: "12 V",    watts: 2.0,  loads: [], note: "cooler fan", pmbus: false}

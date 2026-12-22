@@ -1,0 +1,22 @@
+id: D-0003
+title: Prove the design on simulators and an existing FPGA board before any custom chip
+status: accepted
+created: '2026-12-14'
+updated: '2026-12-14'
+decided_by: hassan + claude
+tags: [roadmap, fpga, asic]
+problem: Custom silicon is slow and expensive; mistakes found after tape-out cost a full respin.
+options:
+- id: a
+  summary: Go straight to an ASIC
+  pros: [final performance sooner on paper]
+  cons: [no measured data, very high cost per mistake]
+- id: b
+  summary: Simulator, then RTL, then an FPGA card with real memory (e.g. AMD Alveo U55C), then a test chip
+  pros: [each step measured, simulator calibrated against hardware, cheap iterations]
+  cons: [FPGA runs slower and smaller than the final card]
+chosen: b
+why: Each roadmap phase has a go/no-go gate, so money is spent only once the previous step's numbers hold.
+reversible: true
+caveats:
+- An off-the-shelf FPGA card verifies the logic and the memory behaviour at small scale, not the full card's bandwidth.

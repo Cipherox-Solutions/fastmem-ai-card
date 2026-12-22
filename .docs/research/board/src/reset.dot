@@ -1,0 +1,46 @@
+digraph card {
+  graph [rankdir=TB, label="Reset block diagram (roles not parts, timings TBD)", labelloc=t, fontsize=20, fontname="Segoe UI, Arial, sans-serif", pad=0.3, nodesep=0.35, ranksep=0.55, bgcolor="#ffffff"];
+  node [shape=box, style="rounded,filled", penwidth=1.6, fontsize=12, fontname="Segoe UI, Arial, sans-serif", margin="0.15,0.08"];
+  edge [color="#475569", fontsize=10, fontcolor="#334155", fontname="Segoe UI, Arial, sans-serif", arrowsize=0.7];
+  "clkgen" [label=<<B>Clock generator</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">see clock diagram</FONT>>, fillcolor="#e0f2fe", color="#0284c7"];
+  "edge" [label=<<B>PCIe 5.0 x16 edge connector</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">PERST# (slot fundamental reset)</FONT>>, fillcolor="#f1f5f9", color="#475569"];
+  "bmc" [label=<<B>Board management MCU</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">reset owner, on 3.3 Vaux</FONT>>, fillcolor="#fef9c3", color="#ca8a04"];
+  "ctrl" [label=<<B>Controller chip</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">PCIe reset and core reset inputs</FONT>>, fillcolor="#e0e7ff", color="#6366f1"];
+  "chip0" [label=<<B>Compute chip 0</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">own reset input each</FONT>>, fillcolor="#e0e7ff", color="#6366f1"];
+  "chip1" [label=<<B>Compute chip 1</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">own reset input each</FONT>>, fillcolor="#e0e7ff", color="#6366f1"];
+  "chip2" [label=<<B>Compute chip 2</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">own reset input each</FONT>>, fillcolor="#e0e7ff", color="#6366f1"];
+  "chip3" [label=<<B>Compute chip 3</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">own reset input each</FONT>>, fillcolor="#e0e7ff", color="#6366f1"];
+  "chip0.mem" [label=<<B>4 × LPDDR5X</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">RESET_n from its chip</FONT>>, fillcolor="#dcfce7", color="#16a34a"];
+  "chip1.mem" [label=<<B>4 × LPDDR5X</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">RESET_n from its chip</FONT>>, fillcolor="#dcfce7", color="#16a34a"];
+  "chip2.mem" [label=<<B>4 × LPDDR5X</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">RESET_n from its chip</FONT>>, fillcolor="#dcfce7", color="#16a34a"];
+  "chip3.mem" [label=<<B>4 × LPDDR5X</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">RESET_n from its chip</FONT>>, fillcolor="#dcfce7", color="#16a34a"];
+  "nand" [label=<<B>NAND flash array</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">reset by command</FONT>>, fillcolor="#dcfce7", color="#16a34a"];
+  "bootflash" [label=<<B>Firmware SPI flash</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">hardware reset input</FONT>>, fillcolor="#dcfce7", color="#16a34a"];
+  "stbysup" [label=<<B>Standby supervisor</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">watches 3.3 Vaux</FONT>>, fillcolor="#fae8ff", color="#c026d3"];
+  "pg" [label=<<B>Regulator power-good</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">one output per rail</FONT>>, fillcolor="#fee2e2", color="#dc2626"];
+  "pgand" [label=<<B>Card power-good AND</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">all main rails in range</FONT>>, fillcolor="#fae8ff", color="#c026d3"];
+  "pciegate" [label=<<B>PCIe reset gate</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">PERST# AND power-good, in hardware</FONT>>, fillcolor="#fae8ff", color="#c026d3"];
+  "wdog" [label=<<B>External watchdog</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">resets a hung MCU</FONT>>, fillcolor="#fae8ff", color="#c026d3"];
+  "stbysup" -> "bmc" [label="MCU reset"];
+  "wdog" -> "bmc" [label="watchdog reset"];
+  "bmc" -> "wdog" [style=dashed, constraint=false, label="kick"];
+  "pg" -> "pgand" [label="PG per rail"];
+  "pgand" -> "bmc" [style=dashed, label="card power good"];
+  "pgand" -> "pciegate" [label="power good"];
+  "edge" -> "pciegate" [label="PERST#"];
+  "edge" -> "bmc" [style=dashed, label="PERST# (sense)"];
+  "pciegate" -> "ctrl" [label="PCIe reset"];
+  "bmc" -> "ctrl" [dir=both, arrowtail=odot, label="core reset (dot: heartbeat)"];
+  "bmc" -> "chip0" [dir=both, arrowtail=odot, label="chip reset (dot: heartbeat)"];
+  "bmc" -> "chip1" [dir=both, arrowtail=odot];
+  "bmc" -> "chip2" [dir=both, arrowtail=odot];
+  "bmc" -> "chip3" [dir=both, arrowtail=odot];
+  "bmc" -> "bootflash" [label="flash reset"];
+  "bmc" -> "clkgen" [label="reset / enable"];
+  "ctrl" -> "nand" [label="reset command"];
+  "chip0" -> "chip0.mem" [label="RESET_n"];
+  "chip1" -> "chip1.mem" [];
+  "chip2" -> "chip2.mem" [];
+  "chip3" -> "chip3.mem" [];
+  { rank=same; "ctrl" -> "chip0" -> "chip1" -> "chip2" -> "chip3" [style=invis]; }
+}

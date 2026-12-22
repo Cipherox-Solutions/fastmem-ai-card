@@ -1,0 +1,42 @@
+# Management buses. Addresses are 7-bit. "typical" is a common default for that device class, unverified;
+# the chosen part and its address straps decide. PMBus regulators are added from power.yaml (`pmbus:` names the bus, false skips it).
+title: Management buses, I2C / SMBus / PMBus (7-bit addresses, "typ." unverified)
+rankdir: LR
+use:
+  clkgen: addr TBD
+  edge: SMCLK / SMDAT
+  bmc: "only device the host sees (addr TBD); 3.3 V standby"
+  ctrl: "management port, addr TBD, 1.8 V"
+blocks:
+  - {id: hostiso, label: Host SMBus isolator, kind: management, note: "no load on host bus when unpowered"}
+  - {id: stbybus, label: Bus A - standby I2C, kind: management, note: "3.3 Vaux, always on"}
+  - {id: mainsw, label: Bus switch, kind: management, note: "closed after card power good"}
+  - {id: sensbus, label: Bus B - sensor I2C, kind: management, note: "3.3 V main"}
+  - {id: pmbus, label: Bus C - PMBus, kind: management, note: "3.3 V, regulator telemetry"}
+  - {id: shift, label: Level shifter, kind: management, note: "3.3 V to 1.8 V"}
+  - {id: eeprom, label: FRU / board-ID EEPROM, kind: memory, note: "0x50 typ."}
+  - {id: temp_board, label: Board temperature, kind: sensor, note: "0x48 typ."}
+  - {id: temp_chip0, label: Compute chip 0 temp, kind: sensor, note: "0x49 typ."}
+  - {id: temp_chip1, label: Compute chip 1 temp, kind: sensor, note: "0x4A typ."}
+  - {id: temp_chip2, label: Compute chip 2 temp, kind: sensor, note: "0x4B typ."}
+  - {id: temp_chip3, label: Compute chip 3 temp, kind: sensor, note: "0x4C typ."}
+  - {id: temp_ctrl, label: Controller temp, kind: sensor, note: "0x4D typ."}
+  - {id: fan, label: Fan controller (if fitted), kind: management, note: "addr TBD"}
+links:
+  - [edge, hostiso, "host SMBus", bus]
+  - [hostiso, bmc, "target port", bus]
+  - [bmc, stbybus, "controller port 1", bus]
+  - [bmc, mainsw, "controller port 2", bus]
+  - [mainsw, sensbus, "", bus]
+  - [bmc, pmbus, "controller port 3", bus]
+  - [bmc, shift, "controller port 4", bus]
+  - [shift, ctrl, "1.8 V I2C", bus]
+  - [stbybus, eeprom, "", bus]
+  - [stbybus, temp_board, "", bus]
+  - [sensbus, temp_chip0, "", bus]
+  - [sensbus, temp_chip1, "", bus]
+  - [sensbus, temp_chip2, "", bus]
+  - [sensbus, temp_chip3, "", bus]
+  - [sensbus, temp_ctrl, "", bus]
+  - [sensbus, fan, "", bus]
+  - [sensbus, clkgen, "", bus]

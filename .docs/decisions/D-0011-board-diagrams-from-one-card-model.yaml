@@ -1,0 +1,34 @@
+id: D-0011
+title: Generate the board overview diagrams from one card description
+status: accepted
+created: 2026-12-15
+decided_by: hassan
+problem: >
+  Real board schematics open with overview sheets: system, clock, power, management bus (I2C/SMBus), reset,
+  and power-on/off sequence diagrams. We want these for our card now, before any parts are chosen,
+  and they must all describe the same card as the design changes.
+options:
+  - summary: One YAML card description in tools/board/card/, Python generators, Graphviz for block diagrams, WaveDrom for sequences
+    pros:
+      - Every diagram reads the same blocks, so they cannot drift apart
+      - Text sources diff in git; SVG output stays sharp
+      - First working piece of the board-description-language track (D-0004)
+      - Graphviz and WaveDrom are maintained, free and run in one small Docker image
+    cons:
+      - Automatic layout is less tidy than hand-placed drawings
+      - Not a schematic tool; real schematics later need KiCad or atopile
+  - summary: Hand-drawn SVG per diagram (like llm-card-architecture.svg)
+    pros: [Best looking]
+    cons: [Six drawings drift apart on every change, slow to update]
+  - summary: Start in atopile or KiCad now
+    pros: [Path to a real board]
+    cons: [Needs real part numbers, which are not chosen until phase 7]
+chosen: One YAML card description with Graphviz and WaveDrom generators
+why: >
+  The card changes weekly at this stage; one source keeps six diagrams consistent, and the YAML can later
+  feed the atopile-based board language.
+reversible: yes; the YAML can be migrated into the board language (D-0004) when it exists
+caveats:
+  - Diagrams show roles ("core regulator"), not part numbers; values are estimates until parts are chosen
+  - Per-bank pin sheets, decoupling and per-channel memory sheets need real parts and are not drawn yet
+  - Sequence diagrams show order only; timings come from datasheets later

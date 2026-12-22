@@ -1,0 +1,55 @@
+digraph card {
+  graph [rankdir=TB, label="System block diagram (baseline 16-pod card, roles not parts)", labelloc=t, fontsize=20, fontname="Segoe UI, Arial, sans-serif", pad=0.3, nodesep=0.35, ranksep=0.55, bgcolor="#ffffff"];
+  node [shape=box, style="rounded,filled", penwidth=1.6, fontsize=12, fontname="Segoe UI, Arial, sans-serif", margin="0.15,0.08"];
+  edge [color="#475569", fontsize=10, fontcolor="#334155", fontname="Segoe UI, Arial, sans-serif", arrowsize=0.7];
+  "edge" [label=<<B>PCIe 5.0 x16 edge connector</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">host link, 12 V and 3.3 V from the slot, PERST#, 100 MHz REFCLK, SMBus</FONT>>, fillcolor="#f1f5f9", color="#475569"];
+  "aux12v" [label=<<B>12 V auxiliary power connector</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">needed above the slot's power limit (card ~90 W, estimate)</FONT>>, fillcolor="#f1f5f9", color="#475569"];
+  "ctrl" [label=<<B>Controller chip</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">PCIe endpoint, scheduler, expert router, flash controller</FONT>>, fillcolor="#e0e7ff", color="#6366f1"];
+  "chip0" [label=<<B>Compute chip 0</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">4 pods; each pod has its own LPDDR5X bus</FONT>>, fillcolor="#e0e7ff", color="#6366f1"];
+  "chip1" [label=<<B>Compute chip 1</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">4 pods; each pod has its own LPDDR5X bus</FONT>>, fillcolor="#e0e7ff", color="#6366f1"];
+  "chip2" [label=<<B>Compute chip 2</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">4 pods; each pod has its own LPDDR5X bus</FONT>>, fillcolor="#e0e7ff", color="#6366f1"];
+  "chip3" [label=<<B>Compute chip 3</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">4 pods; each pod has its own LPDDR5X bus</FONT>>, fillcolor="#e0e7ff", color="#6366f1"];
+  "nand" [label=<<B>NAND flash array</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">tier 2, 1–4 TB, many channels (estimate)</FONT>>, fillcolor="#dcfce7", color="#16a34a"];
+  "bootflash" [label=<<B>Firmware SPI flash</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">controller and compute-chip firmware</FONT>>, fillcolor="#dcfce7", color="#16a34a"];
+  "clkgen" [label=<<B>Clock generator</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">low-jitter, several outputs; detail in clock.yaml</FONT>>, fillcolor="#e0f2fe", color="#0284c7"];
+  "bmc" [label=<<B>Board management MCU</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">sensors, regulator telemetry, power sequencing, host SMBus</FONT>>, fillcolor="#fef9c3", color="#ca8a04"];
+  subgraph "cluster_chip0" {
+    style="rounded,dashed"; color="#94a3b8"; label="";
+  "chip0" [label=<<B>Compute chip 0</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">4 pods; each pod has its own LPDDR5X bus</FONT>>, fillcolor="#e0e7ff", color="#6366f1"];
+  "chip0.mem" [label=<<B>4 × LPDDR5X</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">48 GB, 32-bit bus, ~34 GB/s (one per pod, D-0007)</FONT>>, fillcolor="#dcfce7", color="#16a34a"];
+  }
+  subgraph "cluster_chip1" {
+    style="rounded,dashed"; color="#94a3b8"; label="";
+  "chip1" [label=<<B>Compute chip 1</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">4 pods; each pod has its own LPDDR5X bus</FONT>>, fillcolor="#e0e7ff", color="#6366f1"];
+  "chip1.mem" [label=<<B>4 × LPDDR5X</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">48 GB, 32-bit bus, ~34 GB/s (one per pod, D-0007)</FONT>>, fillcolor="#dcfce7", color="#16a34a"];
+  }
+  subgraph "cluster_chip2" {
+    style="rounded,dashed"; color="#94a3b8"; label="";
+  "chip2" [label=<<B>Compute chip 2</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">4 pods; each pod has its own LPDDR5X bus</FONT>>, fillcolor="#e0e7ff", color="#6366f1"];
+  "chip2.mem" [label=<<B>4 × LPDDR5X</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">48 GB, 32-bit bus, ~34 GB/s (one per pod, D-0007)</FONT>>, fillcolor="#dcfce7", color="#16a34a"];
+  }
+  subgraph "cluster_chip3" {
+    style="rounded,dashed"; color="#94a3b8"; label="";
+  "chip3" [label=<<B>Compute chip 3</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">4 pods; each pod has its own LPDDR5X bus</FONT>>, fillcolor="#e0e7ff", color="#6366f1"];
+  "chip3.mem" [label=<<B>4 × LPDDR5X</B><BR/><FONT POINT-SIZE="10" COLOR="#64748b">48 GB, 32-bit bus, ~34 GB/s (one per pod, D-0007)</FONT>>, fillcolor="#dcfce7", color="#16a34a"];
+  }
+  "edge" -> "ctrl" [label="PCIe 5.0 x16 · ~64 GB/s", dir=both];
+  "ctrl" -> "chip0" [label="chip-to-chip link · KB of activations per layer", dir=both];
+  "ctrl" -> "chip1" [label="chip-to-chip link · KB of activations per layer", dir=both];
+  "ctrl" -> "chip2" [label="chip-to-chip link · KB of activations per layer", dir=both];
+  "ctrl" -> "chip3" [label="chip-to-chip link · KB of activations per layer", dir=both];
+  "chip0" -> "chip0.mem" [label="LPDDR5X · 4 × 32-bit · ~136 GB/s per chip", dir=both];
+  "chip1" -> "chip1.mem" [label="LPDDR5X · 4 × 32-bit · ~136 GB/s per chip", dir=both];
+  "chip2" -> "chip2.mem" [label="LPDDR5X · 4 × 32-bit · ~136 GB/s per chip", dir=both];
+  "chip3" -> "chip3.mem" [label="LPDDR5X · 4 × 32-bit · ~136 GB/s per chip", dir=both];
+  "ctrl" -> "nand" [label="NAND channels · ~50–200 GB/s (estimate)", dir=both];
+  "ctrl" -> "bootflash" [label="SPI", dir=both];
+  "edge" -> "bmc" [label="SMBus (slot sideband)", dir=both];
+  "bmc" -> "ctrl" [label="management bus", dir=both];
+  "clkgen" -> "ctrl" [label="reference clocks", dir=both];
+  "clkgen" -> "chip0" [label="reference clocks", dir=both];
+  "clkgen" -> "chip1" [label="reference clocks", dir=both];
+  "clkgen" -> "chip2" [label="reference clocks", dir=both];
+  "clkgen" -> "chip3" [label="reference clocks", dir=both];
+  { rank=same; "chip0" "chip1" "chip2" "chip3" }
+}

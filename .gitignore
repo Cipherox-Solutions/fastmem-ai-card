@@ -1,0 +1,12 @@
+.local/
+.env
+.env-*
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+build/
+.DS_Store
+Thumbs.db
+tools/routing/traces/
+__pycache__/

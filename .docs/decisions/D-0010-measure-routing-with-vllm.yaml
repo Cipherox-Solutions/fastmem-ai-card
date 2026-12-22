@@ -1,0 +1,23 @@
+id: D-0010
+title: Log expert routing with vLLM's routed-experts output on rented GPUs
+status: accepted
+created: 2026-12-15
+decided_by: hassan + claude
+problem: >
+  Phase 1 needs per-token expert picks for Kimi K2 class models (~600 GB). We have no GPU hardware.
+options:
+  - summary: AI API (OpenRouter and similar)
+    pros: [no setup, pay per token]
+    cons: [returns only text, never router picks; cannot measure anything we need]
+  - summary: Own hook in Hugging Face transformers on rented GPUs
+    pros: [gives hidden states too, so next-layer guessing can be tested]
+    cons: [slow for 1T models, custom code per model family]
+  - summary: vLLM with --enable-return-routed-experts on rented GPUs
+    pros: [built in, fast, supports Kimi K2 and DeepSeek-V3, no model changes]
+    cons: [no hidden states, so next-layer guessing must be estimated from picks alone]
+chosen: vLLM routed-experts on a rented 8× H200 server for big models; a transformers hook only on small models, for next-layer guessing.
+why: The API route cannot see routing at all. vLLM gives exactly the per-token picks with no custom model code.
+reversible: yes
+caveats:
+  - Prices are estimates (~$37–42/h for 8× H200, ~$150 per model run; see .docs/research/rent-gpu.md); check before renting.
+  - The feature needs prefix caching on and vLLM's Python API server.

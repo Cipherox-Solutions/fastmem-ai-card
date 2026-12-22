@@ -1,0 +1,50 @@
+id: D-0012
+title: Size the MAC array for long-context attention; keep the KV cache between turns
+status: proposed
+created: 2026-12-16
+decided_by: hassan
+problem: >
+  The baseline compute (4 chips x 32x32 MACs at 1 GHz, ~4 TMAC/s) was sized for the weights alone.
+  MLA attention does ~60 MACs per byte of KV cache read, ~30x the weights, so at long context the
+  MAC array, not memory, limits decode: ~7 tok/s at 128K against the 20 tok/s goal. Prompt
+  processing (prefill) is also slow: ~93 s for a 10K-token prompt. Numbers: tools/perf/compute_time.py.
+options:
+  - summary: 64x64 MAC array per chip (~16 TMAC/s per card) plus a prefix cache of the KV between turns
+    pros:
+      - ~22 tok/s at 128K context; beyond this, memory is the limit again
+      - Prefill 4x faster (10K prompt ~23 s; new 2K-token turn at 32K history ~9 s)
+      - Prefix cache is software only and removes re-processing of the history
+    cons:
+      - More chip area (estimate a few mm2 per chip, unverified)
+      - ~5-10 W more card power at long-context decode (estimate)
+  - summary: Keep 32x32, add host-GPU prefill
+    pros:
+      - No chip change; long first prompts become fast (10K ~12 s, 128K ~143 s)
+    cons:
+      - Does not fix long-context decode (still ~7 tok/s at 128K)
+      - Needs a GPU in the host and a GPU kernel for our 4-bit format
+  - summary: 128x128 MAC array per chip
+    pros:
+      - Prefill 16x faster (10K prompt ~6 s)
+    cons:
+      - No decode gain over 64x64 (memory-bound again)
+      - Four times the area of 64x64; power at full prefill unclear
+  - summary: Rely on sparse-attention models
+    pros:
+      - Caps attention math and KV reads at top-k past tokens
+    cons:
+      - Model-dependent; Kimi K2 has no sparse attention
+  - summary: Accept slower long context
+    pros:
+      - Cheapest
+    cons:
+      - Breaks the stated goal of ~20 tok/s up to 128K
+chosen: 64x64 MAC array per chip plus a prefix cache; host-GPU prefill as an optional software path; sparse attention used when the model has it
+why: >
+  It is the smallest change that keeps 20 tok/s at 128K. Prefill stays slow for very long first
+  prompts, which the host-GPU path covers for users who have a GPU.
+reversible: yes, until the chip RTL is frozen (roadmap phase 4)
+caveats:
+  - All times assume 100% MAC utilisation, so they are lower bounds
+  - MAC energy and area need a source or a synthesis run
+  - The KV cache must be split across chips by sequence position, not by head, because the MLA latent is shared by all heads

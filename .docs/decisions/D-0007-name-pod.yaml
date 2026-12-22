@@ -1,0 +1,28 @@
+id: D-0007
+title: Call one compute engine with its own DRAM bus a "pod"
+status: accepted
+created: 2026-12-15
+decided_by: hassan + claude
+problem: >
+  The unit of one compute engine, its SRAM and the DRAM on one bus needs a name used across docs and the explainer.
+options:
+  - summary: pod
+    pros: [short, not used elsewhere in the design, suggests a self-contained unit]
+    cons: [Kubernetes uses the word for something else]
+  - summary: compute block
+    pros: [plain meaning]
+    cons: ["block" already means a transformer block (one layer)]
+  - summary: tile
+    pros: [common in chip design]
+    cons: [clashes with matrix tiles in the compute engine]
+  - summary: lane
+    pros: [suggests one data path]
+    cons: [clashes with PCIe lanes]
+  - summary: cell
+    pros: [short]
+    cons: [clashes with memory cells]
+chosen: pod
+why: The only candidate that does not collide with a term the project already uses.
+reversible: yes; a rename across docs.
+caveats:
+  - Define "pod" in the glossary wherever it is first used.
